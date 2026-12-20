@@ -1,0 +1,57 @@
+# Dependencies and local runtimes
+node_modules/
+.tools/
+.bun-cache/
+.npm-cache/
+.pnpm-store/
+.venv/
+venv/
+
+# Build output, packages, and local test evidence
+dist/
+web-ext-artifacts/
+coverage/
+artifacts/
+playwright-report/
+test-results/
+*.zip
+*.xpi
+*.crx
+*.pem
+*.log
+
+# Scratch, temporary profiles, and personal configuration
+.tmp/
+.tmp-*/
+tmp/
+temp/
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+.secrets/
+
+# Agent, editor, and credential material (never commit keys, profiles, or bearer tokens)
+.agents/
+.claude/
+.cursor/
+.codex/
+.continue/
+.aider*
+.windsurf/
+.vscode/
+.idea/
+*.swp
+*.swo
+*.code-workspace
+*.pfx
+*.p12
+*.key
+*.sqlite
+*.sqlite3
+id_ed25519*
+id_rsa*
+*.har

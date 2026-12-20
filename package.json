@@ -1,0 +1,41 @@
+{
+  "name": "totply",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TOTPly — Your smart TOTP authenticator. A local-first, encrypted authenticator for Chrome and Firefox.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "bun scripts/build.mjs",
+    "package": "bun scripts/package.mjs",
+    "release": "bun scripts/assets.mjs && bun scripts/build.mjs && bun scripts/package.mjs",
+    "test": "bun test tests/unit",
+    "test:browser": "node tests/browser/run.mjs",
+    "test:chrome": "node tests/browser/run.mjs --browser=chrome",
+    "test:firefox": "node tests/browser/run.mjs --browser=firefox",
+    "lint:firefox": "bun node_modules/web-ext/bin/web-ext.js lint --source-dir dist/firefox",
+    "check": "bun run test && bun run build && bun run lint:firefox"
+  },
+  "devDependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "@fontsource-variable/manrope": "^5.2.8",
+    "@types/chrome": "^0.3.10",
+    "@types/firefox-webext-browser": "^143.0.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/selenium-webdriver": "^4.35.7",
+    "fflate": "^0.8.2",
+    "geckodriver": "^8.0.0",
+    "jsqr": "^1.4.0",
+    "playwright-core": "^1.66.1",
+    "qrcode-generator": "^2.0.4",
+    "selenium-webdriver": "^4.51.0",
+    "sharp": "^0.35.6",
+    "tldts": "^7.6.10",
+    "web-ext": "^10.10.0"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
