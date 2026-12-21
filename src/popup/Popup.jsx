@@ -242,9 +242,8 @@ export function SetupView({ passcode, setPasscode, pin, setPin, busy, error, set
   const [confirmation, setConfirmation] = useState('');
   const [strength, setStrength] = useState({ score: 0, label: '' });
   return <div className="onboarding">
-    <section className="onboarding-intro"><span className="intro-badge"><Icon name="shield" size={15} /></span><p className="eyebrow">Private by architecture</p><h1>One quiet place<br />for your <em>second factor.</em></h1><p className="intro-copy">Codes, keys and account details are encrypted in this browser. No account, no cloud, no telemetry.</p></section>
+    <section className="onboarding-intro"><span className="intro-badge"><Icon name="shield" size={16} /></span><div className="intro-copy-group"><h1>Create your vault</h1><p className="intro-copy">Codes stay encrypted in this browser. No account, no cloud, no telemetry.</p></div></section>
     <form className="auth-form" onSubmit={(event) => { event.preventDefault(); if (passcode !== confirmation) { setError('Passwords do not match.'); return; } if (mode === 'pin' && !/^\d{6,12}$/.test(pin)) { setError('Use a PIN with 6 to 12 digits.'); return; } onCreate(mode, mode === 'pin' ? pin : null); }} noValidate>
-      <div className="auth-eyebrow"><span className="mini-rule" /> Create your vault</div>
       {error && <div className="form-alert" role="alert"><Icon name="alert" size={15} />{error}</div>}
       <PasswordInput id="new-vault-password" label={mode === 'pin' ? 'Create a master password first (for recovery-grade protection)' : 'Master password'} value={passcode} onChange={setPasscode} onStrength={setStrength} placeholder="At least 12 characters" autoComplete="new-password" autoFocus hint={<p className="field-help">Use a unique passphrase. TOTPly never receives it, so it cannot reset it for you.</p>} />
       {mode === 'password' && <PasswordInput id="confirm-vault-password" label="Confirm master password" value={confirmation} onChange={setConfirmation} placeholder="Enter it once more" autoComplete="new-password" />}
