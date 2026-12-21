@@ -169,7 +169,10 @@ async function handlePage(message, sender) {
   if (message.type === 'totply.open') {
     const tab = await api.tabs.get(binding.tabId);
     if (tab.url && new URL(tab.url).origin !== binding.origin) throw new VaultError('EXPIRED', 'The page changed.');
-    if (message.view === 'unlock') await api.tabs.create({ url: api.runtime.getURL('popup.html?unlock=1') });
+    if (message.view === 'unlock') {
+      // Open the real toolbar popup when the browser supports it; fall back to a tab on older versions.
+      try { await api.action.openPopup(); } catch { await api.tabs.create({ url: api.runtime.getURL('popup.html?unlock=1') }); }
+    }
     else if (message.view === 'review') {
       if (isLocked()) { await api.tabs.create({ url: api.runtime.getURL(`popup.html?review=${encodeURIComponent(message.draftId)}`) }); return {}; }
       const draft = session.draftById(message.draftId);

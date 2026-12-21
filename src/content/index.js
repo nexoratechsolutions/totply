@@ -207,7 +207,7 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
     if (data.autofill === 'off') { clearPill(); return; }
     if (!Array.isArray(data.accounts) || !data.fillId) return;
     if (!data.accounts.length) {
-      setPill('Verification field detected', 'No linked account', () => openExtension());
+      setPill('Verification field detected', 'No linked account', () => overlay.render('empty', {}));
       return;
     }
     const fresh = findOtpTargets(document, inspectPage()) ?? (found.kind === 'split' ? findSplitWithoutMaxLength(document, inspectPage()) : null);
