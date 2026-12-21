@@ -16,10 +16,10 @@ const icons = { 16: 'icons/16.png', 32: 'icons/32.png', 48: 'icons/48.png', 128:
 const manifestCommon = {
   name: 'TOTPly',
   short_name: 'TOTPly',
-  description: 'Your smart TOTP authenticator. Encrypted codes, setup detection and autofill — locally in your browser.',
+  description: 'Your smart TOTP authenticator. Encrypted codes, setup detection and autofill - locally in your browser.',
   version: JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version,
   icons,
-  action: { default_title: 'TOTPly — your smart authenticator', default_popup: 'popup.html', default_icon: icons },
+  action: { default_title: 'TOTPly - your smart authenticator', default_popup: 'popup.html', default_icon: icons },
   options_ui: { page: 'options.html', open_in_tab: true },
   commands: {
     '_execute_action': { suggested_key: { default: 'Alt+Shift+T' }, description: 'Open TOTPly (default shortcut)' },

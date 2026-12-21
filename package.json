@@ -2,7 +2,7 @@
   "name": "totply",
   "version": "0.2.0",
   "private": true,
-  "description": "TOTPly — Your smart TOTP authenticator. A local-first, encrypted authenticator for Chrome and Firefox.",
+  "description": "TOTPly - Your smart TOTP authenticator. A local-first, encrypted authenticator for Chrome and Firefox.",
   "license": "MIT",
   "type": "module",
   "scripts": {

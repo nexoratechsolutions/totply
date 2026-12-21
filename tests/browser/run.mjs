@@ -89,7 +89,7 @@ async function ui(path = 'popup.html', width = 404, height = 624) {
   await page.goto(`${scheme}://${extensionId}/${path}`);
   return page;
 }
-const prompt = (page) => page.getByRole('region', { name: 'TOTPly — your smart authenticator' });
+const prompt = (page) => page.getByRole('region', { name: 'TOTPly - your smart authenticator' });
 const pbutton = (page, name) => prompt(page).getByRole('button', { name, exact: true });
 const codeOn = (page) => prompt(page).locator('[data-tp-code]').textContent();
 const fillCode = async (page) => (await page.locator('#otp').inputValue()).trim();

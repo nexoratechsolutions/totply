@@ -45,7 +45,8 @@ bun run test:firefox   # Selenium Firefox smoke scenario
 | [scripts](../scripts) | Bun build, icons, packaging and loopback-only testing fixtures |
 | [tests/unit](../tests/unit) | RFC vectors, storage-format crypto and validation tests |
 | [tests/browser](../tests/browser) | Chromium Playwright suite and Firefox Selenium smoke suite |
-| [docs](.) | Security model, testing notes, installation, development notes and GitHub Pages site/privacy policy |
+| [site](../site) | Static GitHub Pages homepage and privacy policy, deployed by `.github/workflows/pages.yml` |
+| [docs](.) | Privacy source of truth, security model, testing notes, installation and development notes |
 
 ## Security decisions that matter
 

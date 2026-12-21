@@ -7,7 +7,7 @@
 - `web-ext lint --source-dir dist/firefox`: completed with **0 errors, 0 notices and 5 unsafe-innerHTML warnings**. Warnings include React's internal DOM assignments and the overlay's escaped construction. They are not proof of absence of injection issues; review them before store submission.
 - Dependencies are pinned by `bun.lock`; build output, temporary profiles and test artifacts are ignored by Git.
 
-## Real-browser harnesses — Chrome and Firefox passing
+## Real-browser harnesses - Chrome and Firefox passing
 
 `tests/browser/run.mjs` provides a Playwright-driven Chrome scenario using a loopback-only fixture (`scripts/serve-test-site.mjs`) and runs under Node via `node tests/browser/run.mjs --browser=chrome` (`npm run test:chrome` / `bun run test:chrome`). The fixture no longer depends on Bun-only spawn APIs. It covers UI onboarding, add/search/favorite/edit/delete, generated code checks, lock/unlock, PIN change, setup QR/manual offer, review, duplicate detection, verification approval, multi-account selection, trusted autofill, six-box entry, expiry refresh, safe input exclusions, encrypted backup, custom icon and dark mode.
 

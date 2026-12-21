@@ -1,0 +1,48 @@
+# Deploy the static site in site/ (homepage + privacy policy) to GitHub Pages.
+#
+# The workflow publishes the site/ subtree to the `gh-pages` branch
+# (GitHub Pages "legacy" branch publishing), served at:
+#   https://nexoratechsolutions.github.io/totply/
+#   https://nexoratechsolutions.github.io/totply/privacy.html
+#
+# Site source of truth is site/ on main. Never edit gh-pages by hand.
+
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write # publish the site/ subtree to the gh-pages branch
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Publish site/ to gh-pages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history for subtree split)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Publish site/ subtree to gh-pages branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          split="$(git subtree split --prefix site HEAD)"
+          echo "site subtree commit: $split"
+          git push --force origin "$split:refs/heads/gh-pages"
+          owner="$GITHUB_REPOSITORY_OWNER"
+          repo="${GITHUB_REPOSITORY##*/}"
+          echo "Site: https://$owner.github.io/$repo/" >> "$GITHUB_STEP_SUMMARY"
+          echo "Privacy: https://$owner.github.io/$repo/privacy.html" >> "$GITHUB_STEP_SUMMARY"

@@ -1,6 +1,6 @@
 # Install TOTPly 0.2.0 (preview)
 
-TOTPly 0.2.0 is a public preview distributed as **unsigned developer builds**. It is not yet available in the Chrome Web Store or Firefox Add-ons. Use it carefully and keep a second recovery path for critical accounts.
+TOTPly 0.2.0 is a public preview distributed as **unsigned developer builds**. It is not yet available in the Chrome Web Store or Firefox Add-ons. You can download the latest release zips from [GitHub Releases](https://github.com/nexoratechsolutions/totply/releases) or build from source below. The public page is at https://nexoratechsolutions.github.io/totply/.
 
 ## Build from source
 
@@ -34,7 +34,7 @@ Firefox for Android is claimed in the manifest for future signed builds, but mob
 
 ## First run
 
-1. Open TOTPly and create your vault with a long, unique master password — or choose **Set up a PIN** if you prefer a numeric PIN. Read the PIN warning first: a long passphrase is stronger.
+1. Open TOTPly and create your vault with a long, unique master password - or choose **Set up a PIN** if you prefer a numeric PIN. Read the PIN warning first: a long passphrase is stronger.
 2. Store your passcode in a password manager. TOTPly cannot recover a forgotten passcode.
 3. Add your first account with **Add authenticator**: enter a Base32 setup key, upload a QR screenshot, or enable setup detection and open an enrollment page.
 
@@ -44,9 +44,9 @@ Firefox for Android is claimed in the manifest for future signed builds, but mob
 2. Switch on **Detect authenticator setups and verification fields**.
 3. Approve the browser’s optional website-access prompt. Detection stays off if you do not approve it.
 4. Choose how filling works:
-   - **Ask me every time** — recommended.
-   - **Automatic on trusted sites** — only domains you explicitly add, with exactly one matching account.
-   - **Do not fill** — keep setup detection but never fill codes.
+   - **Ask me every time** - recommended.
+   - **Automatic on trusted sites** - only domains you explicitly add, with exactly one matching account.
+   - **Do not fill** - keep setup detection but never fill codes.
 5. Open a supported login verification page and approve **Fill** when you are ready. TOTPly never submits the form for you.
 
 ## Back up your accounts

@@ -2,7 +2,7 @@
 
 All notable changes to TOTPly are documented here. The project follows [Semantic Versioning](https://semver.org/). Production-store signing and full cross-browser test parity are still release gates.
 
-## [0.2.0] — 2026-12-21
+## [0.2.0] - 2026-12-21
 
 ### Fixed
 
@@ -29,10 +29,13 @@ All notable changes to TOTPly are documented here. The project follows [Semantic
 
 - Rewrote the README for end users with clearer install, usage, privacy, safety and limitation guidance.
 - Refreshed the install, security, testing and development documentation for the 0.2.0 preview.
-- Added a public GitHub Pages landing page in `docs/index.html`, local site icon, and updated the privacy policy page for hosting at `https://nexoratechsolutions.github.io/totply/`.
+- Added a public GitHub Pages site under `site/` (`index.html`, `privacy.html`, shared `style.css` and local icon assets) with downloadable Chrome/Firefox release zips and copyable install commands, hosted at `https://nexoratechsolutions.github.io/totply/`.
+- Added `.github/workflows/pages.yml` to publish the `site/` subtree to the `gh-pages` branch.
+- Added `.github/workflows/release.yml` to build, verify, package and publish Chrome/Firefox release zips with changelog notes, checksums and GitHub Releases.
+- Added `scripts/package.mjs` and `docs/PRIVACY.md` as the repository privacy source of truth.
 - Updated in-extension privacy links to the NexoraTech Solutions hosted policy.
 
-## [0.1.0] — 2026-12-21
+## [0.1.0] - 2026-12-21
 
 ### Added
 

@@ -39,7 +39,7 @@ export function TotpField({ account, now, urgentLock, copied, onCopy, compact = 
       </button>}
     </div>
     {error ? <p className="code-error">{error}</p> : <div className="totp-footer">
-      <span className="countdown" aria-live="off" aria-label={`Code refreshes in ${seconds} seconds`}>{code ? `${seconds}s` : '—'}</span>
+      <span className="countdown" aria-live="off" aria-label={`Code refreshes in ${seconds} seconds`}>{code ? `${seconds}s` : '-'}</span>
       <span className="timer-track" aria-hidden="true"><span className={`timer-fill ${urgent ? 'urgent' : ''}`} style={{ transform: `scaleX(${fraction})` }} /></span>
       <span className="code-meta">{account.algorithm === 'SHA1' ? 'SHA-1' : account.algorithm} <span className="dot-sep">/</span> {account.period}s</span>
     </div>}

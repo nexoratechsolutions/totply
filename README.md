@@ -6,7 +6,7 @@
 
 **Your smart TOTP authenticator.**
 
-Keep your two-factor codes encrypted on your own device. Let TOTPly recognize account setups and fill verification codes only when you approve — no cloud, no account, no telemetry.
+Keep your two-factor codes encrypted on your own device. Let TOTPly recognize account setups and fill verification codes only when you approve - no cloud, no account, no telemetry.
 
 [![Version](https://img.shields.io/badge/version-0.2.0_preview-245546)](CHANGELOG.md)
 [![Website](https://img.shields.io/badge/website-live-245546)](https://nexoratechsolutions.github.io/totply/)
@@ -19,7 +19,7 @@ Keep your two-factor codes encrypted on your own device. Let TOTPly recognize ac
 
 </div>
 
-> **0.2.0 public preview — use with care.** TOTPly is not yet listed in the Chrome Web Store or Firefox Add-ons, and its packages are unsigned local developer builds. Keep a second recovery path for critical accounts. See [Release validation](docs/testing.md) for what has been tested.
+> **0.2.0 public preview - use with care.** TOTPly is not yet listed in the Chrome Web Store or Firefox Add-ons, and its packages are unsigned local developer builds. Keep a second recovery path for critical accounts. See [Release validation](docs/testing.md) for what has been tested.
 
 TOTPly is a local-first two-factor authenticator for **Chrome/Chromium** and **Firefox Desktop**. It stores your TOTP accounts in an encrypted browser vault, generates codes on your device, detects authenticator enrollment pages and verification forms when you enable site access, and asks for your approval before saving or filling anything. **TOTPly never presses Verify, Enter or submits your login form.**
 
@@ -30,7 +30,7 @@ TOTPly is a local-first two-factor authenticator for **Chrome/Chromium** and **F
 - **Setup detection that asks first.** When you open an authenticator setup page, TOTPly can recognize its QR image or setup key, show you the service and account, and open a review view. Nothing is saved until you approve it.
 - **Codes stay current safely.** Expired codes refresh only when the field still contains the exact code TOTPly wrote. If you edit the field, TOTPly stops touching it.
 - **Encrypted backups.** Export your accounts in a password-protected encrypted file and restore them later into a fresh vault.
-- **Cross-browser, local assets.** The same extension works in Chrome/Chromium 116+ and Firefox Desktop. Fonts, icons and styles are packaged locally — no remote CDNs or scripts.
+- **Cross-browser, local assets.** The same extension works in Chrome/Chromium 116+ and Firefox Desktop. Fonts, icons and styles are packaged locally - no remote CDNs or scripts.
 
 ## How it works
 
@@ -43,7 +43,7 @@ TOTPly is a local-first two-factor authenticator for **Chrome/Chromium** and **F
 - **Local vault.** Passcodes and plaintext accounts are never written to persistent extension storage. Your unlocked key lives only in browser memory/session storage until TOTPly locks or the browser restarts.
 - **Optional website access.** Installation asks only for local storage, lock alarms, notifications and scripting. Broad website access is optional and requested only when you turn on **Detection & autofill** in settings. Disabling it removes the permission.
 - **No telemetry.** The extension contains no analytics, advertising SDKs, remote fonts, update pings or upload code.
-- **Read the full policy:** [TOTPly Privacy Policy](https://nexoratechsolutions.github.io/totply/privacy.html) — also available locally at [docs/privacy.html](docs/privacy.html).
+- **Read the full policy:** [TOTPly Privacy Policy](https://nexoratechsolutions.github.io/totply/privacy.html) - also available as [docs/PRIVACY.md](docs/PRIVACY.md) and rendered from [site/privacy.html](site/privacy.html).
 
 ## Install TOTPly 0.2.0 (preview)
 
@@ -73,7 +73,7 @@ More detailed steps and first-run tips are in the [install guide](docs/install.m
 
 ## Using TOTPly
 
-- **Create a vault.** Choose a long unique master password (recommended), or set up a numeric PIN. A forgotten passcode cannot be recovered by anyone — store it safely.
+- **Create a vault.** Choose a long unique master password (recommended), or set up a numeric PIN. A forgotten passcode cannot be recovered by anyone - store it safely.
 - **Add accounts.** Use the popup’s **Add authenticator** button for a manual setup key or a QR screenshot upload, or enable **Settings → Detection & autofill** and open an enrollment page.
 - **Choose an account on login pages.** If multiple saved accounts match the website, pick the right username in the TOTPly prompt before filling.
 - **Autofill modes.** Choose **Ask me every time**, **Automatic on trusted sites** (only for domains you explicitly list, with exactly one matching account), or **Do not fill**.
@@ -90,7 +90,7 @@ More detailed steps and first-run tips are in the [install guide](docs/install.m
 
 ## Project links
 
-- **Website:** https://nexoratechsolutions.github.io/totply/
+- **Website:** https://nexoratechsolutions.github.io/totply/ (source in [site/](site/))
 - **Privacy policy:** https://nexoratechsolutions.github.io/totply/privacy.html
 - **Install guide:** [docs/install.md](docs/install.md)
 - **Security model and limitations:** [docs/security.md](docs/security.md)

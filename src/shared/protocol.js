@@ -7,7 +7,7 @@ export const EVENTS = Object.freeze({
   FIELD_DETECTED: 'Verification field detected',
   ACCOUNT_MATCHED: 'Matching authenticator found',
   MULTIPLE_ACCOUNTS: 'Choose an authenticator',
-  CODE_FILLED: 'Code filled — nothing was submitted',
+  CODE_FILLED: 'Code filled - nothing was submitted',
   UNLOCKED: 'Vault unlocked',
   LOCKED: 'Vault locked',
 });

@@ -67,7 +67,7 @@ async function updateBadge() {
   try {
     await api.action.setBadgeBackgroundColor({ color: '#94643A' });
     await api.action.setBadgeText({ text: prefs.data.notifications && session.record && !session.isUnlocked() && prefs.data.setupPending > 0 ? String(Math.min(9, prefs.data.setupPending)) : '' });
-    await api.action.setTitle({ title: 'TOTPly — your smart TOTP authenticator' });
+    await api.action.setTitle({ title: 'TOTPly - your smart TOTP authenticator' });
   } catch { /* Badge is an optional enhancement. */ }
 }
 

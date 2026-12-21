@@ -457,7 +457,7 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
     const manual = extractManualSecret(document, context);
     if (!manual || seenSecrets.has(manual.value)) return;
     // Hidden scratch fields are excluded. Only the explicit manual setup input is read and offered on user approval.
-    const label = context.title.replace(/\b(?:set\s*up|configure|add|authenticator|app|two[- ]?factor|authentication)\b/gi, ' ').replace(/[|—–·-]+/g, ' ').trim().replace(/\s+/g, ' ').slice(0, 80);
+    const label = context.title.replace(/\b(?:set\s*up|configure|add|authenticator|app|two[- ]?factor|authentication)\b/gi, ' ').replace(/[|-–·-]+/g, ' ').trim().replace(/\s+/g, ' ').slice(0, 80);
     const uri = `otpauth://totp/${encodeURIComponent(label || location.hostname)}?secret=${manual.value}`;
     await submitCandidate(uri, 'manual');
   }
