@@ -74,7 +74,8 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
   async function hello() {
     const response = await send({ type: 'totply.hello' });
     if (!response?.ok || stopped) return false;
-    running = response.data.mode === 'detect';
+    // Detection stays active while locked so the page can show the in-page unlock gate.
+    running = response.data.mode === 'detect' || response.data.mode === 'locked';
     binding.documentId = response.data.documentId ?? '';
     binding.tabId = response.data.tabId ?? 0;
     applySnapshot(response.data);
@@ -146,7 +147,8 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
   }
 
   async function permitted() {
-    try { return await ext.permissions.contains({ origins: [`${location.origin}/*`] }); } catch { return false; }
+    // chrome.permissions is not exposed to content scripts; ask the background to verify the current tab origin.
+    try { const response = await send({ type: 'totply.permission' }); return Boolean(response?.ok && response.data?.granted); } catch { return false; }
   }
 
   async function unlockOverlay(passcode) {
@@ -211,7 +213,7 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
   function renderFill(options = {}) {
     if (!fill) return;
     const selected = fill.accounts.find((account) => account.id === (options.selectedId ?? fill.selectedId));
-    const code = fill.lastCode?.account?.id === selected?.id ? fill.lastCode.code : null;
+    const code = fill.lastCode && selected && fill.lastCode.account.id === selected.id ? fill.lastCode.code : null;
     overlay.render('fill', { accounts: fill.accounts, selectedId: selected?.id ?? null, code, busy: fillBusy, error: options.error ?? '', newlyFilled: options.newlyFilled ?? false });
   }
 
@@ -224,20 +226,22 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
   async function selectAccount(accountId) {
     if (!fill || fillBusy || typeof accountId !== 'string') return;
     fillBusy = true;
+    let error = '';
     try {
       const approval = await send({ type: 'fill.choose', fillId: fill.id, accountId });
       if (!approval?.ok) throw approval?.error ?? new Error('Choose an account saved for this site.');
       fill.selectedId = approval.data.account.id;
       fill.lastCode = null;
       // Do not generate or display any code on selection. Only the explicit Fill action requests one.
-      renderFill();
-    } catch (error) { renderFill({ error: error?.message ?? 'This offer expired. Refresh the page to try again.' }); } finally { fillBusy = false; }
+    } catch (problem) { error = problem?.message ?? 'This offer expired. Refresh the page to try again.'; }
+    finally { fillBusy = false; if (fill) renderFill(error ? { error } : {}); }
   }
 
   async function confirmFill(automatic = false) {
     if (!fill || fillBusy || stopped) return;
     fillBusy = true;
     const actionFill = fill;
+    let failure = '';
     renderFill();
     try {
       if (!automatic) {
@@ -267,9 +271,10 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
     } catch (error) {
       if (error?.code === 'EXPIRED' && !automatic) {
         invalidateFill(); overlay.close();
-      } else if (!automatic) renderFill({ error: error?.message ?? 'The connection was interrupted. Nothing was submitted.' });
+      } else if (!automatic) failure = error?.message ?? 'The connection was interrupted. Nothing was submitted.';
     } finally {
       fillBusy = false;
+      if (failure && fill === actionFill && overlay.view === 'fill') renderFill({ error: failure });
     }
   }
 
@@ -382,12 +387,13 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
       if (Date.now() < code.expiresAt + 40) return;
       fillBusy = true;
       try {
-        const fresh = await requestCode();
-        if (!fresh?.ok) {
-          if (fresh?.error?.code === 'LOCKED') { clearInterval(codeTimer); codeTimer = null; showLockedGate(); }
-          if (fresh?.error?.code === 'EXPIRED') { clearInterval(codeTimer); codeTimer = null; fillApprovedUntil = 0; overlay.close(); }
+        const response = await requestCode();
+        if (!response?.ok) {
+          if (response?.error?.code === 'LOCKED') { clearInterval(codeTimer); codeTimer = null; showLockedGate(); }
+          if (response?.error?.code === 'EXPIRED') { clearInterval(codeTimer); codeTimer = null; fillApprovedUntil = 0; overlay.close(); }
           return;
         }
+        const fresh = response.data;
         if (!fieldsMatch(next.inputs, actionFill.lastCode.code)) return;
         if (fresh.code === code.code) return;
         // Replace only the exact code TOTPly last wrote; any human-entered value is preserved.

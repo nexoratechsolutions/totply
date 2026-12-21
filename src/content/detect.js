@@ -1,7 +1,7 @@
 /** Pure classification and field matching helpers, bundled into the isolated content script. */
 const SETUP_LABEL = /\b(?:set\s*up|configure|add\s+(?:a\s+)?(?:new\s+)?(?:authenticator|factor|device|login)|enable\s+(?:two[- ]?(?:step|factor)|multi[- ]?factor|2fa|mfa|totp)|authenticator\s+(?:app|application|device)|scan\s+(?:this\s+)?(?:qr|the\s+code)|manual\s+(?:entry|setup)|can['’]?t\s+scan|enter\s+(?:this|the|a)\s+(?:setup|secret|manual)\s+key|recovery\s+codes|backup\s+codes)\b/i;
 const VERIFY_LABEL = /\b(?:verification\s+code|authentication\s+code|authenticator\s+code|security\s+code|one[- ]?time\s+(?:password|code)|passcode|login\s+code|sign[- ]?in\s+code|2fa\s+code|mfa\s+code|totp\s+code|otp\s+code|enter\s+(?:the\s+)?(?:six|6|eight|8)[- ]digit\s+code|enter\s+(?:your\s+)?code|6[- ]digit\s+code|8[- ]digit\s+code)\b/gi;
-const GUARD_LABEL = /\b(?:password|passphrase|send\s+(?:this\s+)?(?:code|passcode)|invite\s+code|coupon|promo(?:tional)?|backup\s+(?:codes?|secrets?)|recovery\s+(?:codes?|keys?)|gift\s+card|message\s+authentication|mac\s+code|email\s+verification)\b/i;
+const GUARD_LABEL = /\b(?:password|passphrase|account\s+pin|send\s+(?:this\s+)?(?:code|passcode)|invite\s+code|coupon|promo(?:tional)?|backup\s+(?:codes?|secrets?)|recovery\s+(?:codes?|keys?)|gift\s+card|message\s+authentication|mac\s+code|email\s+verification)\b/i;
 const SETUP_CONTACT = /(?:["'>\s](?:id|name)\s*=\s*["']?)?(?:otp[_-]?(?:setup|secret|key)|totp[_-]?(?:setup|secret|key)|2fa[_-]?(?:setup|secret|key)|authenticator[_-]?(?:setup|secret|key)|manual[_-]?(?:entry|setup|key))\b/i;
 const SECRET_VALUE = /^(?:[A-Z2-7]{4,8}(?:[\s-][A-Z2-7]{4,8}){2,}|[A-Z2-7]{16,})$/;
 const CODE_VALUE = /^\s*(?:[\d\s-]{6,20}|\d{3}\s+\d{3})\s*$/;

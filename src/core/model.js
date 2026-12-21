@@ -134,7 +134,7 @@ export function newVault(credential, options = {}) {
   const createdAt = new Date().toISOString();
   return {
     payload: {
-      schema: 1, accounts: [], settings: { ...normalizeSettings(options.settings), lockMode: type }, trustedSites: [],
+      schema: 1, accounts: [], settings: { ...normalizeSettings(options.settings), lockMode: type }, trustedSites: [], pendingDrafts: [],
       createdAt, updatedAt: createdAt,
     },
     lock: { type },

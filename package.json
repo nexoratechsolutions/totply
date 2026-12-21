@@ -1,6 +1,6 @@
 {
   "name": "totply",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "TOTPly — Your smart TOTP authenticator. A local-first, encrypted authenticator for Chrome and Firefox.",
   "license": "MIT",
@@ -12,7 +12,7 @@
     "test": "bun test tests/unit",
     "test:browser": "node tests/browser/run.mjs",
     "test:chrome": "node tests/browser/run.mjs --browser=chrome",
-    "test:firefox": "node tests/browser/run.mjs --browser=firefox",
+    "test:firefox": "node tests/browser/firefox.mjs",
     "lint:firefox": "bun node_modules/web-ext/bin/web-ext.js lint --source-dir dist/firefox",
     "check": "bun run test && bun run build && bun run lint:firefox"
   },

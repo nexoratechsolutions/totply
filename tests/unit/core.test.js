@@ -117,6 +117,14 @@ describe('domain matching and privilege boundaries', () => {
     expect(isValidSite('*.example.com')).toBe(false);
     expect(siteFromInput('https://example.com')).toBe(null);
     expect(siteFromInput('EXAMPLE.com')).toBe('example.com');
+    // Loopback ports are separate local apps; non-loopback sites ignore ports and reject them as bound sites.
+    expect(siteFromUrl('http://localhost:8080/x')).toEqual({ site: 'localhost:8080', host: 'localhost' });
+    expect(siteFromUrl('http://127.0.0.1:8080/')).toEqual({ site: '127.0.0.1:8080', host: '127.0.0.1' });
+    expect(siteFromUrl('https://localhost/')).toEqual({ site: 'localhost', host: 'localhost' });
+    expect(siteFromInput('localhost:8080')).toBe('localhost:8080');
+    expect(siteFromInput('example.com:8443')).toBe('example.com');
+    expect(isValidSite('localhost:8080')).toBe(true);
+    expect(isValidSite('example.com:8443')).toBe(false);
   });
 });
 
@@ -252,6 +260,7 @@ describe('account normalization and restore', () => {
     expect(settings.eval).toBeUndefined();
     const state = newVault(password, { settings: { autoLockMs: 604800000 } });
     expect(state.payload.settings.autoLockMs).toBe(604800000);
+    expect(state.payload.pendingDrafts).toEqual([]);
     expect(Object.hasOwn(state.payload, 'secret')).toBe(false);
   });
   test('restore skips duplicates, preserves ids for unique rows and aborts on overflow', () => {

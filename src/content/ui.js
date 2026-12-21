@@ -9,7 +9,7 @@ const ICONS = {
 
 /** A closed shadow root keeps the page and TOTPly isolated in both DOM and CSS. */
 export class TotplyOverlay {
-  constructor({ theme = 'system', onDismiss, onEnterPin, onAccountSelect, onSessionLost, onTouch }) {
+  constructor({ theme = 'system', onDismiss, onTouch, onEnterPin, onAccountSelect, onReview, onOpen, onFill, onSessionLost }) {
     this.host = document.createElement('div');
     this.host.id = 'totply-code-card';
     this.host.dataset.theme = theme === 'dark' || theme === 'light' ? theme : 'system';
@@ -20,7 +20,7 @@ export class TotplyOverlay {
     this.mount.setAttribute('role', 'region');
     this.mount.setAttribute('aria-label', 'TOTPly — your smart authenticator');
     this.root.append(style, this.mount);
-    this.callbacks = { onDismiss, onEnterPin, onAccountSelect, onSessionLost, onTouch };
+    this.callbacks = { onDismiss, onTouch, onEnterPin, onAccountSelect, onReview, onOpen, onFill, onSessionLost };
     this.state = null;
     this.closed = false;
     this.mount.addEventListener('click', (event) => {
@@ -107,7 +107,7 @@ export class TotplyOverlay {
       body = `<p class="eyebrow">Verification field found</p><h2>${heading}</h2>${selected ? `<p>Only fill a code you requested for <strong>${escapeHtml(selected.accountName || selected.issuer)}</strong>. Confirm the account matches this login.</p>` : '<p>Choose the account that belongs to this login.</p>'}${choices}${codeBlock}<div class="error" role="alert" aria-live="polite">${escapeHtml(error ?? '')}</div><div class="actions"><button class="btn primary" type="button" data-action="fill"${!selected || busy ? ' disabled' : ''}>${action}</button></div><p class="notice">${ICONS.shield} Never submits a form or sends a code anywhere.</p>`;
       this.onChange = (event) => { if (event.target.id === 'totply-fill-account') this.callbacks.onAccountSelect?.(event.target.value); };
     } else if (view === 'filled') {
-      body = `<p class="eyebrow">Verification code filled</p><h2>Ready when you are.</h2><div class="note"><strong>${digits} digits entered${options.split ? ' across the verification boxes' : ''}.</strong><p style="margin-top:4px">Nothing was submitted. Check the code if needed, then finish signing in.</p></div><div class="actions"><button class="btn primary" type="button" data-action="dismiss">Done</button>${options.canFill ? '<button class="btn" type="button" data-action="fill">Fill again</button>' : ''}</div><p class="notice">${ICONS.shield} Expired codes will be replaced if the prompt is still open.</p>`;
+      body = `<p class="eyebrow">Verification code filled</p><h2>Ready when you are.</h2><div class="note"><strong>${options.digits} digits entered${options.split ? ' across the verification boxes' : ''}.</strong><p style="margin-top:4px">Nothing was submitted. Check the code if needed, then finish signing in.</p></div><div class="actions"><button class="btn primary" type="button" data-action="dismiss">Done</button>${options.canFill ? '<button class="btn" type="button" data-action="fill">Fill again</button>' : ''}</div><p class="notice">${ICONS.shield} Expired codes will be replaced if the prompt is still open.</p>`;
     } else if (view === 'empty') {
       body = `<p class="eyebrow">Verification detected</p><h2>No saved account matches this site.</h2><p>Open TOTPly to add an account and link it to this website.</p><div class="actions"><button class="btn primary" type="button" data-action="totply-page">Open TOTPly</button></div>`;
     }
@@ -115,7 +115,7 @@ export class TotplyOverlay {
     wrapper.className = 'card';
     wrapper.innerHTML = `<div aria-live="polite">${top}<div class="body">${body}</div></div>`;
     this.mount.replaceChildren(wrapper);
-    if (code && !options.busy) {
+    if (view === 'fill' && options.code && !options.busy) {
       const node = wrapper.querySelector('[data-tp-code]');
       if (node) this.onCodeUpdate = (nextCode) => {
         if (this.view !== 'fill' || node.isConnected) node.textContent = nextCode;

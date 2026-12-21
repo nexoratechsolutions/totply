@@ -32,7 +32,10 @@ const prefs = {
   },
 };
 
-const fromUi = (sender) => sender.id === api.runtime.id && !sender.tab && sender.url?.startsWith(api.runtime.getURL(''));
+// Extension pages can live in a browser tab (options, and popup opened as a review tab),
+// so a populated sender.tab is not a page-origin signal. Trust only our own extension origin.
+const extensionBase = api.runtime.getURL('');
+const fromUi = (sender) => sender.id === api.runtime.id && sender.frameId === 0 && typeof sender.url === 'string' && sender.url.startsWith(extensionBase);
 const isLocked = (now = Date.now()) => !session.isUnlocked() || session.maybeExpire(now);
 const documents = new Map();
 const offers = new Map();
@@ -149,6 +152,9 @@ function draftUri(draft) {
 }
 
 async function handlePage(message, sender) {
+  if (message.type === 'totply.permission') {
+    return { granted: Boolean(sender.tab?.id && sender.frameId === 0 && isSecurePage(sender.url) && await api.permissions.contains({ origins: [sender.url] })) };
+  }
   if (message.type === 'totply.hello') {
     if (!sender.tab?.id || sender.frameId !== 0 || !isSecurePage(sender.url) || !(await api.permissions.contains({ origins: [sender.url] }))) return { ok: false, error: { code: 'UNAVAILABLE', message: 'TOTPly is not available on this page.' } };
     if (!prefs.data.detection) return { mode: 'off' };
@@ -159,6 +165,7 @@ async function handlePage(message, sender) {
   const binding = requireBinding(sender);
   if (!(await api.permissions.contains({ origins: [sender.url] }))) return { mode: 'off' };
   if (!prefs.data.detection && !['totply.bye', 'fill.cancel', 'fill.result', 'totply.open'].includes(message.type)) return { mode: 'off' };
+  if (message.type === 'vault.unlock') return await handleUi(message);
   if (message.type === 'totply.bye') {
     documents.delete(docKey(sender));
     offers.delete(binding.offerId);
@@ -231,7 +238,7 @@ async function handlePage(message, sender) {
     case 'setup.candidate': {
       const parsed = parseOtpauthUri(message.uri, session.payload.settings);
       if (typeof message.uri !== 'string' || !message.uri.startsWith('otpauth://')) throw new VaultError('INVALID_FORMAT', 'Only otpauth setup codes are supported.');
-      const matches = (account) => account.secret === parsed.secret && account.issuer.toLocaleLowerCase() === parsed.issuer.toLocaleLowerCase() && account.accountName.toLocaleLowerCase() === parsed.accountName.toLocaleLowerCase();
+      const matches = (account) => account.secret === parsed.secret && account.issuer.toLocaleLowerCase() === parsed.issuer.toLocaleLowerCase();
       const existing = session.payload.accounts.find(matches);
       if (existing) return { existing: toPublicAccount(existing) };
       const draft = { ...parsed, draftId: crypto.randomUUID(), site: binding.site, hostname: binding.hostname, source: message.source === 'manual' ? 'manual' : 'qr', detectedAt: Date.now() };
@@ -423,12 +430,8 @@ async function handleUi(message) {
 
 api.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message.type !== 'string' || sender.id !== api.runtime.id) return;
-  if (fromUi(sender)) {
-    if (!UI_MESSAGES.has(message.type)) return;
-    Promise.resolve().then(() => handleUi(message)).then((data) => sendResponse({ ok: true, data })).catch((error) => sendResponse(errorEnvelope(error)));
-    return true;
-  }
-  if (message.type === 'totply.generate') {
+  const uiSender = fromUi(sender);
+  if (uiSender && message.type === 'totply.generate') {
     Promise.resolve().then(async () => {
       if (isLocked()) { if (session.maybeExpire()) await expire(); throw new VaultError('LOCKED', 'Unlock TOTPly to view codes.'); }
       const ids = Array.isArray(message.ids) ? message.ids.slice(0, 2) : [];
@@ -441,6 +444,11 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       return { now, codes };
     }).then((data) => sendResponse({ ok: true, data })).catch((error) => sendResponse(errorEnvelope(error)));
+    return true;
+  }
+  if (uiSender) {
+    if (!UI_MESSAGES.has(message.type)) return;
+    Promise.resolve().then(() => handleUi(message)).then((data) => sendResponse({ ok: true, data })).catch((error) => sendResponse(errorEnvelope(error)));
     return true;
   }
   if (!CONTENT_MESSAGES.has(message.type)) return;

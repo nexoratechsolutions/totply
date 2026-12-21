@@ -29,7 +29,7 @@ export function estimatePassphrase(value) {
 
 export function PasswordInput({ id, label, value, onChange, placeholder, autoComplete = 'off', onStrength, autoFocus = false, hint, ...rest }) {
   const [show, setShow] = useState(false);
-  return <label className="form-field" htmlFor={id}><span>{label}</span><div className="password-wrap"><input id={id} name={id} type={show ? 'text' : 'password'} autoFocus={autoFocus} autoComplete={autoComplete} spellCheck="false" autoCapitalize="none" value={value} placeholder={placeholder} onChange={(event) => { onChange(event.target.value); if (onStrength) setStrengthLevel(onStrength, event.target.value); }} {...rest} /><button type="button" className="password-eye" aria-label={show ? 'Hide entered text' : 'Show entered text'} title={show ? 'Hide' : 'Show'} onClick={() => setShow(!show)}><Icon name={show ? 'eyeOff' : 'eye'} size={16} /></button></div>{hint}</label>;
+  return <div className="form-field"><label htmlFor={id}>{label}</label><div className="password-wrap"><input id={id} name={id} type={show ? 'text' : 'password'} autoFocus={autoFocus} autoComplete={autoComplete} spellCheck="false" autoCapitalize="none" value={value} placeholder={placeholder} onChange={(event) => { onChange(event.target.value); if (onStrength) setStrengthLevel(onStrength, event.target.value); }} {...rest} /><button type="button" className="password-eye" aria-label={show ? 'Hide entered text' : 'Show entered text'} title={show ? 'Hide' : 'Show'} onClick={() => setShow(!show)}><Icon name={show ? 'eyeOff' : 'eye'} size={16} /></button></div>{hint}</div>;
 }
 
 function setStrengthLevel(onStrength, value) { onStrength(estimatePassphrase(value)); }

@@ -35,7 +35,10 @@ export function siteFromUrl(input) {
   const host = url.hostname.toLowerCase().replace(/\.$/, '');
   if (!host || host.length > 253) return null;
   if (host === 'localhost' || /^[\d.]+$/.test(host) || host.includes(':')) {
-    return isLoopbackHost(host) ? { site: host === '[::1]' ? 'localhost' : host, host } : null;
+    if (!isLoopbackHost(host)) return null;
+    // Loopback ports distinguish separate local apps; non-loopback sites bind to the registrable domain only.
+    const siteHost = host === '[::1]' ? 'localhost' : host;
+    return { site: url.port ? `${siteHost}:${url.port}` : siteHost, host };
   }
   const site = getDomain(host, { allowPrivateDomains: true, detectIp: true });
   if (!site || site.length > 253 || !/^[a-z0-9.-]+$/.test(site)) return null;
@@ -45,7 +48,7 @@ export function siteFromUrl(input) {
 export function siteFromInput(input) {
   const text = String(input ?? '').trim().toLowerCase();
   if (!text || /[\s/?#@\\]/.test(text)) return null;
-  if (!/^[a-z0-9.-]+$/.test(text) || text.length > 253) return null;
+  if (!/^[a-z0-9.-]+(?::\d{1,5})?$/.test(text) || text.length > 259) return null;
   return siteFromUrl(`https://${text}`)?.site ?? null;
 }
 

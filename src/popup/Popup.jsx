@@ -20,7 +20,7 @@ export function PopupApp({ initialReview = null }) {
   const [page, setPage] = useState(0);
   const [menu, setMenu] = useState(false);
   const [passcode, setPasscode] = useState('');
-  const [pinMode, setPinMode] = useState(true);
+  const [pinMode, setPinMode] = useState(false);
   const [newPin, setNewPin] = useState(null);
   const [revealedPin, setRevealedPin] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -30,10 +30,10 @@ export function PopupApp({ initialReview = null }) {
   const touchStamp = useRef(0);
   const PAGE_SIZE = 6;
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (preserveError = false) => {
     try {
       const next = await command('app.snapshot');
-      setSnap(next); setError('');
+      setSnap(next); if (!preserveError) setError('');
       if (next.pendingPinReveal) {
         const pin = await command('vault.peekPin').catch(() => null);
         if (pin) setRevealedPin(pin);
@@ -45,11 +45,11 @@ export function PopupApp({ initialReview = null }) {
 
   useEffect(() => {
     let alive = true;
-    refresh().then((next) => { if (alive) { setPhase(next?.unlocked ? 'ready' : next?.hasVault ? 'unlock' : 'setup'); setNow(Date.now()); } });
+    refresh().then((next) => { if (alive) { const nextPhase = next?.unlocked ? 'ready' : next?.hasVault ? 'unlock' : 'setup'; setPhase(nextPhase); if (nextPhase === 'unlock') setPinMode(next?.lockType === 'pin'); setNow(Date.now()); } });
     const tick = setInterval(() => {
       setNow(Date.now());
       const stamp = Date.now();
-      if (stamp - touchStamp.current > 7000) { touchStamp.current = stamp; command('vault.touch').then((result) => { if (result.locked) refresh(); }).catch(() => {}); }
+      if (stamp - touchStamp.current > 7000) { touchStamp.current = stamp; command('vault.touch').then((result) => { if (result.locked) refresh(true); }).catch(() => {}); }
     }, 250);
     return () => { alive = false; clearInterval(tick); clearTimeout(toastTimer.current); };
   }, [refresh]);
@@ -59,7 +59,7 @@ export function PopupApp({ initialReview = null }) {
       if (message?.type === 'bg.keys' && message.snapshot) {
         setSnap(message.snapshot);
         if (message.snapshot.unlocked) { setPhase('ready'); setError(''); }
-        if (!message.snapshot.unlocked && message.snapshot.hasVault) { setPhase((old) => old === 'ready' || old === 'unlock' ? 'unlock' : old); setPinMode(true); setPasscode(''); }
+        if (!message.snapshot.unlocked && message.snapshot.hasVault) { setPhase((old) => old === 'ready' || old === 'unlock' ? 'unlock' : old); setPinMode(message.snapshot.lockType === 'pin'); setPasscode(''); }
       }
     };
     browser.runtime.onMessage.addListener(onMessage);
@@ -134,6 +134,7 @@ export function PopupApp({ initialReview = null }) {
       if (ready.pendingPinReveal) { const pin = await command('vault.peekPin').catch(() => null); if (pin) setRevealedPin(pin); }
       setPasscode('');
       setSnap(await command('app.snapshot'));
+      setNewPin(null);
       setPhase('ready'); setNow(Date.now());
     } catch (problem) {
       const restored = await command('app.snapshot').catch(() => null);
@@ -158,8 +159,9 @@ export function PopupApp({ initialReview = null }) {
     setBusy(true); setError('');
     try {
       await command('vault.lock');
-      setRevealedPin(null); setPasscode(''); setPinMode(true); setMenu(false); setDialog(null); setQuery('');
-      setSnap(await command('app.snapshot')); setPhase('unlock'); flash('Vault locked');
+      setRevealedPin(null); setPasscode(''); setMenu(false); setDialog(null); setQuery('');
+      const next = await command('app.snapshot');
+      setSnap(next); setPinMode(next.lockType === 'pin'); setPhase('unlock'); flash('Vault locked');
     } catch (problem) { setError(problem.message); } finally { setBusy(false); }
   }
 
@@ -204,7 +206,7 @@ export function PopupApp({ initialReview = null }) {
       {revealedPin && <div className="pin-callout" role="status"><div><span className="eyebrow">Protect your PIN</span><strong>Remember this PIN. It cannot be recovered.</strong><code>{revealedPin}</code></div><button className="icon-button" aria-label="Hide new PIN" onClick={() => setRevealedPin(null)}><Icon name="close" size={15} /></button></div>}
       {newPin !== null && <div className="pin-change"><div className="section-heading"><h2>Change your passcode</h2><button className="icon-button" aria-label="Cancel passcode change" onClick={() => setNewPin(null)}><Icon name="close" size={16} /></button></div><PasscodeChange currentMode={snap.lockType} onDone={async (state) => { if (state?.pendingPinReveal) { const pin = await command('vault.peekPin').catch(() => null); if (pin) setRevealedPin(pin); } setNewPin(null); await refresh(); flash('Passcode changed'); }} onCancel={() => setNewPin(null)} /></div>}
       <div className="popup-tools">
-        <label className="search-box"><Icon name="search" size={16} /><input ref={searchRef} placeholder="Search accounts" aria-label="Search accounts by service, username, website or note" value={query} onChange={(event) => setQuery(event.target.value)} /><kbd>/</kbd>{query && <button type="button" aria-label="Clear search" onClick={() => setQuery('')}><Icon name="close" size={13} /></button>}</label>
+        <label className="search-box"><Icon name="search" size={16} /><input ref={searchRef} placeholder="Search accounts" aria-label="Search accounts" value={query} onChange={(event) => setQuery(event.target.value)} /><kbd>/</kbd>{query && <button type="button" aria-label="Clear search" onClick={() => setQuery('')}><Icon name="close" size={13} /></button>}</label>
         <div className="list-controls">
           <div className="filters" role="group" aria-label="Filter accounts">{['all', 'favorites', 'linked', 'unlinked'].map((key) => <button key={key} className={filter === key ? 'active' : ''} aria-pressed={filter === key} onClick={() => setFilter(key)}>{key === 'all' ? 'All' : key === 'favorites' ? 'Favorites' : key === 'linked' ? 'Autofill' : 'Other'}{key === 'all' && <span className="count">{snap.accounts.length}</span>}</button>)}</div>
           <label className="sort-select"><span className="sr-only">Sort accounts</span><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort accounts"><option value="recent">Recently added</option><option value="az">A–Z</option></select><Icon name="down" size={12} /></label>
@@ -262,7 +264,7 @@ export function UnlockView({ snap, passcode, setPasscode, pinMode, setPinMode, b
     {revealedPin && <div className="pin-callout" role="status"><div><span className="eyebrow">Remember your new PIN</span><code>{revealedPin}</code></div></div>}
     <form onSubmit={(event) => { event.preventDefault(); onUnlock(); }} className="auth-form">
       {error && <div className="form-alert" role="alert"><Icon name="alert" size={15} /><span>{error}</span></div>}
-      {pinMode ? <label className="form-field"><span className="sr-only">PIN</span><input autoFocus id="vault-passcode" aria-label="PIN or master password" className="pin-input" type="password" inputMode="numeric" autoComplete="off" maxLength={12} placeholder="Enter your PIN" value={passcode} onChange={(event) => setPasscode(event.target.value.replace(/\D/g, ''))} /></label> : <PasswordInput id="vault-passcode" label="Master password" value={passcode} onChange={setPasscode} placeholder="Enter your master password" autoComplete="current-password" />}
+      {pinMode ? <label className="form-field"><span className="sr-only">PIN</span><input autoFocus id="vault-passcode" aria-label="PIN or master password" className="pin-input" type="password" inputMode="numeric" autoComplete="off" maxLength={12} placeholder="Enter your PIN" value={passcode} onChange={(event) => setPasscode(event.target.value.replace(/\D/g, ''))} /></label> : <PasswordInput id="vault-passcode" label="Master password" aria-label="PIN or master password" value={passcode} onChange={setPasscode} placeholder="Enter your master password" autoComplete="current-password" />}
       <button className="button primary wide-button" type="submit" disabled={busy || !passcode}>{busy ? 'Unlocking…' : 'Unlock vault'} <Icon name="chevron" size={16} /></button>
       <button className="text-button switch-mode" type="button" onClick={() => setPinMode(!pinMode)}>{pinMode ? 'Use master password instead' : 'Use PIN instead'}</button>
     </form><p className="unlock-footnote"><Icon name="shield" size={12} /> Only the right passcode decrypts your accounts.</p></div>;

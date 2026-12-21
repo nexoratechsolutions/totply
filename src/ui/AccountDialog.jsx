@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 import { AccountArt } from './AccountArt.jsx';
 import { readFileAsDataUrl } from './files.js';
+import { siteFromInput } from '../core/domains.js';
 
 const blank = { issuer: '', accountName: '', secret: '', algorithm: 'SHA1', digits: 6, period: 30, site: '', notes: '', icon: '' };
 const MAX_ICON_CHARS = 380000;
@@ -26,6 +27,7 @@ export async function fitCustomIcon(file) {
 export function AccountDialog({ mode, account, draftId, onClose, onSaved }) {
   const [form, setForm] = useState({ ...blank, ...(account ? { ...account, secret: '', icon: account.icon ?? '' } : {}) });
   const [phase, setPhase] = useState('edit');
+  const [reviewDraft, setReviewDraft] = useState(null);
   const [error, setError] = useState('');
   const [removeIcon, setRemoveIcon] = useState(false);
   const [replace, setReplace] = useState(false);
@@ -75,7 +77,7 @@ export function AccountDialog({ mode, account, draftId, onClose, onSaved }) {
     if (!form.issuer.trim()) { setError('Give this account a service name.'); return; }
     if (!Number.isInteger(form.period) || form.period < 5 || form.period > 300) { setError('Period must be a whole number from 5 to 300 seconds.'); return; }
     if (!reviewing && !editing && form.secret.replace(/[\s-]+/g, '').length < 16) { setError('Enter the base32 setup secret from the website. It must be at least 16 characters.'); return; }
-    if (form.site.trim() && !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/i.test(form.site.trim())) { setError('Use a website name like example.com.'); return; }
+    if (form.site.trim() && !siteFromInput(form.site)) { setError('Use a website name like example.com.'); return; }
     setPhase('saving'); setError('');
     try {
       const { command } = await import('./api.js');

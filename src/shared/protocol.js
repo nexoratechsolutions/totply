@@ -14,7 +14,7 @@ export const EVENTS = Object.freeze({
 
 export const CONTENT_MESSAGES = new Set([
   'totply.hello', 'fill.detect', 'fill.choose', 'fill.code', 'fill.cancel', 'fill.result',
-  'setup.candidate', 'setup.dismiss', 'totply.resume', 'totply.bye', 'totply.open', 'totply.preview',
+  'setup.candidate', 'setup.dismiss', 'totply.resume', 'totply.bye', 'totply.open', 'totply.preview', 'totply.permission', 'vault.unlock',
 ]);
 
 export const UI_MESSAGES = new Set([

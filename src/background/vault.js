@@ -128,7 +128,7 @@ export class VaultSession {
         settings: { ...this.payload.settings },
         accounts: this.payload.accounts.map(toPublicAccount),
         trustedSites: [...this.payload.trustedSites],
-        pendingDrafts: this.payload.pendingDrafts.map((draft) => ({
+        pendingDrafts: (this.payload.pendingDrafts ?? []).map((draft) => ({
           draftId: draft.draftId, issuer: draft.issuer, accountName: draft.accountName, site: draft.site,
           hostname: draft.hostname, source: draft.source, detectedAt: draft.detectedAt, duplicateOf: draft.duplicateOf ?? null,
         })),
@@ -222,6 +222,7 @@ export class VaultSession {
         if (payload.accounts[index].secret !== secret) validateSecret(secret);
       } else {
         validateSecret(fields.secret);
+        secret = fields.secret;
         if (payload.accounts.length >= 400) throw new VaultError('VAULT_FULL', 'This vault has reached its 400-account limit.');
       }
       delete fields.secret;
@@ -328,6 +329,11 @@ export class VaultSession {
     this.lockMeta.pendingPinReveal = false;
     this.pinRevealUntil = 0;
     return this.pin;
+  }
+
+  draftById(draftId) {
+    if (!this.isUnlocked() || this.maybeExpire()) return null;
+    return (this.payload.pendingDrafts ?? []).find((item) => item.draftId === draftId && Date.now() - item.detectedAt <= 10 * 60_000) ?? null;
   }
 
   addDraft(draft) {

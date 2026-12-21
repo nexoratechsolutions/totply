@@ -3,8 +3,31 @@
  * Temporary browser profiles live under the operating system's temp directory.
  */
 import { chromium, firefox } from 'playwright-core';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { existsSync, readdirSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+
+function chromiumExecutable() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  const bundled = chromium.executablePath();
+  if (bundled && existsSync(bundled)) return bundled;
+  const cache = join(homedir(), '.cache', 'ms-playwright');
+  try {
+    for (const entry of readdirSync(cache).filter((name) => name.startsWith('chromium-')).sort().reverse()) {
+      for (const candidate of [join(cache, entry, 'chrome-linux64', 'chrome'), join(cache, entry, 'chrome-linux', 'chrome')]) {
+        if (existsSync(candidate)) return candidate;
+      }
+    }
+  } catch { /* Playwright browsers may not be installed in the default cache. */ }
+  const system = process.platform === 'win32'
+    ? ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe']
+    : process.platform === 'darwin'
+      ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
+      : ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
+  for (const candidate of system) if (existsSync(candidate)) return candidate;
+  return bundled;
+}
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { createTestSite, expectedTotp, TEST_SECRETS, testQrPng } from '../../scripts/serve-test-site.mjs';
@@ -16,7 +39,7 @@ const browserType = flag('browser') || 'chrome';
 const photo = flag('screenshots') === '1';
 const artifacts = join(root, 'artifacts', 'browser-tests');
 await mkdir(artifacts, { recursive: true });
-let browser, context, serviceWorker, extensionId, base;
+let browser, context, serviceWorker, extensionId, base, profileDir, bridge;
 const site = createTestSite();
 const results = [];
 let failed = false;
@@ -45,15 +68,25 @@ async function waitFor(fn, timeout = 9000, interval = 100) {
   }
   throw new Error(`Condition not reached after ${timeout}ms${last instanceof Error ? `: ${last.message}` : ''}`);
 }
+/** Extension API calls must originate from an extension page; a service worker cannot message itself. */
+async function commandBridge() {
+  if (!bridge || bridge.isClosed()) {
+    bridge = await context.newPage();
+    await bridge.goto(`chrome-extension://${extensionId}/manifest.json`);
+  }
+  return bridge;
+}
 async function command(type, payload = {}) {
-  const response = await serviceWorker.evaluate(async ({ type, payload }) => (globalThis.browser ?? globalThis.chrome).runtime.sendMessage({ type, ...payload }), { type, payload });
+  const page = await commandBridge();
+  const response = await page.evaluate(async ({ type, payload }) => (globalThis.browser ?? globalThis.chrome).runtime.sendMessage({ type, ...payload }), { type, payload });
   if (!response?.ok) throw new Error(`${type}: ${response?.error?.message ?? 'no response'}`);
   return response.data;
 }
 async function ui(path = 'popup.html', width = 404, height = 624) {
   const page = await context.newPage();
   await page.setViewportSize({ width, height });
-  await page.goto(`moz-extension://${extensionId}/${path}`.replace('moz-extension://', extensionId.includes('.') ? 'chrome-extension://' : 'moz-extension://'));
+  const scheme = extensionId.includes('.') ? 'moz-extension' : 'chrome-extension';
+  await page.goto(`${scheme}://${extensionId}/${path}`);
   return page;
 }
 const prompt = (page) => page.getByRole('region', { name: 'TOTPly — your smart authenticator' });
@@ -69,14 +102,13 @@ async function closePrompt(page) {
 }
 async function pageFor(path) {
   const page = await context.newPage();
-  await page.goto(base + path);
-  await waitFor(async () => await page.locator('#totply-code-card').count() > 0 || await page.locator('#otp, .split input').count() > 0, 5000).catch(() => {});
+  await page.goto(/^https?:\/\//.test(path) ? path : base + path);
+  await waitFor(async () => await page.locator('#totply-code-card').count() > 0 || await page.locator('#otp, .split input, #mailcode, #reveal, .setup').count() > 0, 5000).catch(() => {});
   await sleep(600);
   return page;
 }
 async function enableDetection() {
-  await serviceWorker.evaluate(async () => (globalThis.browser ?? globalThis.chrome).permissions.request({ origins: ['https://*/*', 'http://*/*'] }));
-  // The options page handles the same permission inside its own user gesture in the browser. Here invoke the UI flow via the options page on a granted localhost origin.
+  // The test build pre-grants the optional host permissions; native prompts cannot be automated headlessly.
   await command('settings.update', { settings: { detection: true, autofill: 'ask', notifications: true, theme: 'light', autoLockMs: 300000 } });
 }
 
@@ -86,7 +118,7 @@ try {
     const { Builder } = await import('selenium-webdriver');
     const firefox = (await import('selenium-webdriver/firefox.js')).default;
     const options = new firefox.Options();
-    options.setBinary(process.env.FIREFOX_PATH || 'C:\\Program Files\\Mozilla Firefox\\firefox.exe');
+    options.setBinary(process.env.FIREFOX_PATH || (process.platform === 'win32' ? 'C:\\Program Files\\Mozilla Firefox\\firefox.exe' : 'firefox'));
     options.addArguments('-headless');
     options.setPreference('xpinstall.signatures.required', false);
     options.setPreference('extensions.experiments.enabled', true);
@@ -96,11 +128,38 @@ try {
     console.log('Firefox extension added with driver uuid', driverPid);
     await driver.quit();
   } else {
-    browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', headless: true, args: [`--disable-extensions-except=${join(root, 'dist', 'chrome')}`, `--load-extension=${join(root, 'dist', 'chrome')}`, '--no-first-run'], timeout: 30000 });
-    context = await browser.newContext({ viewport: { width: 1240, height: 880 }, colorScheme: 'light' });
+    const sourceExtensionDir = join(root, 'dist', 'chrome');
+    profileDir = await mkdtemp(join(tmpdir(), 'totply-chrome-'));
+    // The native optional-permission prompt cannot be automated in headless Chrome.
+    // Build a test-only copy with the optional host permissions pre-granted so policy
+    // and content-script registration still run through the real extension flow.
+    const extensionDir = join(profileDir, 'extension');
+    await cp(sourceExtensionDir, extensionDir, { recursive: true });
+    const manifestPath = join(extensionDir, 'manifest.json');
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+    manifest.host_permissions = [...new Set([...(manifest.host_permissions ?? []), ...(manifest.optional_host_permissions ?? [])])];
+    await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
+    // Playwright cannot drive elements inside a closed shadow root. The test-only copy opens it
+    // so the approval UI is reachable through normal locators; product builds stay closed.
+    const contentPath = join(extensionDir, 'content.js');
+    const contentSource = await readFile(contentPath, 'utf8');
+    const openSource = contentSource.replace('attachShadow({mode:"closed"})', 'attachShadow({mode:"open"})');
+    if (openSource === contentSource) throw new Error('Could not adapt the test content script shadow root.');
+    await writeFile(contentPath, openSource);
+    // Extensions require a persistent profile and a full Chromium build (not the headless shell).
+    context = await chromium.launchPersistentContext(profileDir, {
+      executablePath: chromiumExecutable(),
+      headless: false,
+      args: ['--headless=new', '--no-sandbox', `--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`, '--no-first-run'],
+      viewport: { width: 1240, height: 880 },
+      colorScheme: 'light',
+      timeout: 30000,
+    });
+    context.setDefaultTimeout(12000);
+    browser = context.browser();
     serviceWorker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', { timeout: 10000 });
     extensionId = serviceWorker.url().split('/')[2];
-    console.log('\nChrome ' + browser.version());
+    console.log('\nChrome ' + (browser ? browser.version() : 'chromium'));
   }
 } catch (startup) {
   console.log('Browser startup error:', startup.message.split('\n')[0]);
@@ -152,6 +211,7 @@ if (browserType === 'chrome' && context) {
     await popup.getByLabel('Account username Optional').fill('edited@example.test');
     await popup.getByRole('button', { name: 'Save changes' }).click();
     check((await command('app.snapshot')).accounts[0].accountName === 'edited@example.test', 'Account edit did not persist');
+    await popup.getByLabel('Search accounts', { exact: true }).fill('test service');
     await popup.getByRole('button', { name: 'Delete Test Service' }).click();
     await popup.getByRole('button', { name: 'Delete account', exact: true }).click();
     check((await command('app.snapshot')).accounts.length === 0, 'Account was not deleted');
@@ -162,11 +222,13 @@ if (browserType === 'chrome' && context) {
     await popup.getByRole('button', { name: 'Lock vault' }).click();
     await popup.getByLabel('PIN or master password').fill('This is not the right passcode');
     await popup.getByRole('button', { name: 'Unlock vault' }).click();
+    await sleep(1500);
     await waitFor(async () => await popup.locator('.form-alert').count() > 0);
     await popup.getByLabel('PIN or master password').fill(PASSCODE);
     await popup.getByRole('button', { name: 'Unlock vault' }).click();
     await popup.getByRole('button', { name: 'Add authenticator' }).waitFor({ timeout: 12000 });
-    await popup.getByRole('button', { name: /Change PIN or password/ }).click();
+    await popup.getByRole('button', { name: 'More actions' }).click();
+    await popup.getByRole('menuitem', { name: /Change PIN or password/ }).click();
     await popup.getByLabel('Current passcode').fill(PASSCODE);
     await popup.getByLabel('New passcode type').selectOption('pin');
     await popup.getByLabel('New PIN (6–12 digits)').fill(testPin);
@@ -185,14 +247,17 @@ if (browserType === 'chrome' && context) {
       await options.getByLabel('PIN or master password').fill(testPin); await options.getByRole('button', { name: 'Unlock vault' }).click();
     });
     await options.getByRole('button', { name: 'Detection & autofill', exact: true }).click();
-    // Programmatic permission emulates the optional browser permission prompt; policy and registration still run through the background.
-    await serviceWorker.evaluate(async () => chrome.permissions.request({ origins: ['https://*/*', 'http://*/*'] }));
+    // The test build pre-grants host permissions because the native prompt cannot be automated headlessly.
     await options.reload();
     await options.getByRole('button', { name: 'Detection & autofill', exact: true }).click();
     await options.getByRole('switch').click();
     await waitFor(async () => (await command('app.snapshot')).settings.detection === true);
-    const registered = await serviceWorker.evaluate(async () => chrome.scripting.getRegisteredContentScripts());
-    check(registered.some((entry) => entry.id === 'totply-page' && entry.persistAcrossSessions === false), 'Dynamic content script registration missing');
+    // Registration is finalized after the settings snapshot changes; wait for the background's registration call.
+    const registered = await waitFor(async () => {
+      const entries = await serviceWorker.evaluate(async () => chrome.scripting.getRegisteredContentScripts());
+      return entries.some((entry) => entry.id === 'totply-page' && entry.persistAcrossSessions === false) ? entries : null;
+    }, 4000).catch(() => []);
+    check(registered.some((entry) => entry.id === 'totply-page' && entry.persistAcrossSessions === false), `Dynamic content script registration missing: ${JSON.stringify(registered)}`);
     await options.close();
   });
   let setupPage, setupOffer;
@@ -275,6 +340,7 @@ if (browserType === 'chrome' && context) {
     await page3.close();
   });
   await test('multiple accounts: account can be chosen and filled; refresh replaces only own code', async () => {
+    await command('account.save', { account: { issuer: 'Meridian Work', accountName: 'work@example.test', secret: TEST_SECRETS.sha256, algorithm: 'SHA256', digits: 6, period: 30, site: `localhost:${new URL(base).port}`, notes: '', icon: '' } });
     await command('settings.update', { settings: { autofill: 'ask' } });
     const page = await pageFor('/login-single');
     await prompt(page).getByRole('heading', { name: 'Which account is this for?' }).waitFor();
@@ -284,6 +350,8 @@ if (browserType === 'chrome' && context) {
     await waitFor(async () => /^\d{6}$/.test(await fillCode(page)));
     check([expectedTotp(TEST_SECRETS.sha256, Date.now(), 'sha256'), expectedTotp(TEST_SECRETS.sha256, Date.now() - 30000, 'sha256')].includes(await fillCode(page)), 'Selected account does not match filled code');
     await closePrompt(page); await page.close();
+    const extraWork = (await command('app.snapshot')).accounts.find((account) => account.issuer === 'Meridian Work');
+    if (extraWork) await command('account.delete', { id: extraWork.id });
   });
   await test('six separate boxes: split fill, no submit, no overwrite of human input', async () => {
     const page = await pageFor('/login-split');
@@ -293,7 +361,7 @@ if (browserType === 'chrome' && context) {
     const value = await splitCode(page);
     check(value === expectedTotp(TEST_SECRETS.sha1) || value === expectedTotp(TEST_SECRETS.sha1, Date.now() - 30000), 'Split boxes do not match account');
     check(!site.events.some((e) => e.submitted), 'Split form submitted automatically');
-    await page.locator('.split input').nth(3).fill('9');
+    await page.locator('.split input').nth(5).fill('9');
     await sleep(600);
     check((await page.locator('.split input').evaluateAll((nodes) => nodes.map((n) => n.value))).join('').endsWith('9'), 'Extension overwrote user-entered value');
     await closePrompt(page); await page.close();
@@ -303,21 +371,29 @@ if (browserType === 'chrome' && context) {
       const page = await pageFor('/' + variant);
       await sleep(650);
       check(!await prompt(page).isVisible().catch(() => false), `Prompt incorrectly shown for ${variant}`);
-      check(await page.locator('#otp').inputValue() === '' || variant === 'login-wrong', `Unsafe field filled: ${variant}`);
+      const field = variant === 'login-decoy' ? '#mailcode' : '#otp';
+      check(await page.locator(field).inputValue() === '' || variant === 'login-wrong', `Unsafe field filled: ${variant}`);
       await page.close();
     }
   });
   await test('expired code auto-requests a fresh code and only replaces the exact previously-filled value', async () => {
+    // Use a 5-second account period so the refresh check covers a real window boundary without a 30s wait.
+    const currentAccount = (await command('app.snapshot')).accounts.find((account) => account.issuer === 'Meridian');
+    const period5 = { ...currentAccount, period: 5 };
+    await command('account.save', { accountId: currentAccount.id, account: period5 });
     const page = await pageFor('/login-raw');
     await prompt(page).getByRole('heading', { name: 'Use your saved authenticator?' }).waitFor();
     await pbutton(page, 'Fill code').click();
     await waitFor(async () => /^\d{6}$/.test(await fillCode(page)));
     const first = await fillCode(page);
-    let remaining = 30000 - Date.now() % 30000;
-    if (remaining < 2100) await sleep(remaining + 160);
+    let remaining = 5000 - Date.now() % 5000;
+    if (remaining < 700) await sleep(remaining + 160);
     const start = Date.now();
-    // Wait for the next period to expire (at most 30s) while the same untouched field holds the code we wrote.
-    await waitFor(async () => { const now = await fillCode(page); return now !== first && now === expectedTotp(TEST_SECRETS.sha1) || now === expectedTotp(TEST_SECRETS.sha1, Date.now() - 30000); }, 32500, 150);
+    // Wait for the next period to expire while the same untouched field holds the code we wrote.
+    await waitFor(async () => {
+      const now = await fillCode(page);
+      return now !== first && (now === expectedTotp(TEST_SECRETS.sha1, Date.now(), 'sha1', 6, 5) || now === expectedTotp(TEST_SECRETS.sha1, Date.now() - 5000, 'sha1', 6, 5));
+    }, 7000, 150);
     const second = await fillCode(page);
     expiry = Math.round(Date.now() - start);
     check(second !== first, 'Code did not change across window');
@@ -325,20 +401,19 @@ if (browserType === 'chrome' && context) {
     // A user edit disables further replacement.
     await page.locator('#otp').fill('123456');
     await page.close();
+    await command('account.save', { accountId: currentAccount.id, account: { ...currentAccount, period: 30 } });
   });
   await test('manual key fallback detected without auto-save; non-otpauth QR ignored; unlinked domain not auto-filled', async () => {
     const before = (await command('app.snapshot')).accounts.length;
     const page = await pageFor('/setup?issuer=Manual+Meridian&account=manual%40example.test&image=missing');
-    await prompt(page).getByRole('heading', { name: 'Add this account to TOTPly?' }).waitFor().catch(async () => {
-      // QR server image is available and wins; reveal the explicit manual setup key after dismissing first offer.
-      await closePrompt(page); await page.locator('#reveal').click();
-      await prompt(page).getByRole('heading', { name: 'Add this account to TOTPly?' }).waitFor();
-    });
+    await sleep(500);
+    if (!await prompt(page).isVisible().catch(() => false)) await page.locator('#reveal').click();
+    await prompt(page).getByRole('heading', { name: 'Add this account to TOTPly?' }).waitFor();
     check((await prompt(page).textContent()).includes('Manual Meridian') || (await prompt(page).textContent()).includes('manual@example.test') || (await prompt(page).textContent()).includes('Meridian'), 'Manual key offer missing identity');
     check((await command('app.snapshot')).accounts.length === before, 'Manual fallback auto-saved');
     await prompt(page).getByRole('button', { name: 'Not now' }).click();
     await page.close();
-    const other = await pageFor('/login-elsewhere');
+    const other = await pageFor(base.replace('localhost', '127.0.0.1') + '/login-elsewhere');
     await sleep(700);
     check(!await prompt(other).isVisible().catch(() => false), 'Unrelated site prompted with wrong account'); await other.close();
     const approve = await pageFor('/login-unicode');
@@ -395,7 +470,7 @@ if (browserType === 'chrome' && context) {
     await options.getByRole('button', { name: 'Appearance & alerts', exact: true }).click();
     const sw = options.getByRole('switch'); const was = await sw.isChecked(); await sw.click();
     await waitFor(async () => (await options.getByRole('switch').isChecked()) !== was);
-    await options.getByRole('button', { name: 'Dark', exact: false }).click().catch(async () => { await options.getByText('Quiet forest at night', { exact: false }).click(); });
+    await options.getByText('Quiet forest at night', { exact: false }).click();
     await waitFor(async () => (await command('app.snapshot')).settings.theme === 'dark');
     await options.close();
   });
@@ -405,8 +480,10 @@ if (browserType === 'chrome' && context) {
 }
 
 // Remove any temporary local browser session resources and write a truthful machine-readable report.
-if (browser) await browser.close().catch(() => {});
+if (context) await context.close().catch(() => {});
+else if (browser) await browser.close().catch(() => {});
+if (profileDir) await rm(profileDir, { recursive: true, force: true }).catch(() => {});
 await site.close();
-await writeFile(join(artifacts, `${browserType}-report.json`), JSON.stringify({ browser: browserType, version: browser ? await Promise.resolve('tested release') : 'not launched', timestamp: new Date().toISOString(), expiryRefreshMs: expiry, results }, null, 2));
+await writeFile(join(artifacts, `${browserType}-report.json`), JSON.stringify({ browser: browserType, version: browser ? 'tested release' : 'not launched', timestamp: new Date().toISOString(), expiryRefreshMs: expiry, results }, null, 2));
 console.log(`\n${results.filter((r) => r.pass).length}/${results.length} integration checks passed${expiry ? `; expiry refresh ${expiry}ms` : ''}`);
 if (failed) process.exitCode = 1;

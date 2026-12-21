@@ -1,6 +1,36 @@
 # Changelog
 
-All notable changes to TOTPly are documented here. The project follows [Semantic Versioning](https://semver.org/). This is the first public preview; production-store signing and a full cross-browser test matrix are still release gates.
+All notable changes to TOTPly are documented here. The project follows [Semantic Versioning](https://semver.org/). Production-store signing and full cross-browser test parity are still release gates.
+
+## [0.2.0] — 2026-12-21
+
+### Fixed
+
+- Extension UI pages opened in tabs (options and the review popup) now pass sender validation; background code generation messages from UI pages are routed correctly.
+- New vaults initialize `pendingDrafts`; review/draft lookup and saving new accounts now persist the account secret correctly.
+- Content scripts check website permission through the background (the permissions API is unavailable in content scripts) and stay active while the vault is locked so the in-page unlock gate appears.
+- In-page unlock requests route through the background and respect the shared failed-attempt guard.
+- Overlay callbacks (`onReview`, `onOpen`, `onFill`, `onTouch`) are wired, render scope errors are fixed, account selection re-renders after clearing its busy state, and expiry refresh reads the response payload correctly instead of writing `"undefined"`.
+- Loopback sites bind to `localhost:port` so separate local apps stay isolated; duplicate setup detection matches secret and issuer; account PIN fields are excluded from autofill heuristics.
+- Popup unlock defaults to the vault's lock type, error messages are preserved during locked refreshes, and the change-passcode panel no longer opens unexpectedly after onboarding.
+- Password and search fields expose clean accessible labels; review dialog state is initialized.
+
+### Added
+
+- Working Node-compatible Chromium browser suite using a runtime fixture, including onboarding, account CRUD, lock/PIN flows, detection, review, duplicate detection, multi-account selection, trusted autofill, split-entry safety, expiry refresh, backup and icon handling. Local run: 18/18 passing.
+- Working Firefox Selenium + geckodriver smoke suite covering encrypted onboarding, manual account codes, lock/PIN change, setup detection/review, verification approval without submission, safe-field exclusions, split fill protection and encrypted backup checks. Local run: 7/7 passing on Firefox 162.0.1.
+- Additional unit assertions for loopback host/port binding and initial vault pending drafts.
+
+### Changed
+
+- Real-browser test tooling now runs on Node without Bun-only spawn APIs, resolves browsers cross-platform, and documents its test-only permission/shadow-root adaptations.
+
+### Documentation and website
+
+- Rewrote the README for end users with clearer install, usage, privacy, safety and limitation guidance.
+- Refreshed the install, security, testing and development documentation for the 0.2.0 preview.
+- Added a public GitHub Pages landing page in `docs/index.html`, local site icon, and updated the privacy policy page for hosting at `https://nexoratechsolutions.github.io/totply/`.
+- Updated in-extension privacy links to the NexoraTech Solutions hosted policy.
 
 ## [0.1.0] — 2026-12-21
 
