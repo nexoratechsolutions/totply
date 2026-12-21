@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="src/icons/512.png" width="112" alt="TOTPly emblem: an emerald geometric vault and gold key">
+<img src="src/icons/512.png" width="112" alt="TOTPly icon: an emerald shield with a gold key">
 
 # TOTPly
 

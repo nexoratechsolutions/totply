@@ -26,6 +26,7 @@ All notable changes to TOTPly are documented here. The project follows [Semantic
 - Real-browser test tooling now runs on Node without Bun-only spawn APIs, resolves browsers cross-platform, and documents its test-only permission/shadow-root adaptations.
 
 ### Documentation and website
+- Updated the extension and public-site icons to a clearer shield-and-key mark, generated from a single 512px master in `assets/branding`.
 
 - Rewrote the README for end users with clearer install, usage, privacy, safety and limitation guidance.
 - Refreshed the install, security, testing and development documentation for the 0.2.0 preview.
