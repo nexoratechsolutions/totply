@@ -80,6 +80,19 @@ More detailed steps and first-run tips are in the [install guide](docs/install.m
 - **Back up safely.** In **Settings → Encrypted backup**, choose a separate backup password and store the downloaded file somewhere safe. You need an unlocked vault to restore.
 - **Lock when you leave.** Use the popup lock button or `Alt+Shift+L`. Auto-lock can be set from 30 seconds up to seven days.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/popup-codes.png" alt="TOTPly popup with a live 6-digit code, copy button and countdown" width="280">
+  <img src="docs/screenshots/add-account.png" alt="Add authenticator dialog with service, username, setup secret and website fields" width="280">
+  <img src="docs/screenshots/review-save.png" alt="Review dialog for a detected authenticator setup before saving" width="440">
+</p>
+<p align="center">
+  <img src="docs/screenshots/options-overview.png" alt="Settings overview with saved authenticators, auto-lock and site detection status" width="420">
+  <img src="docs/screenshots/options-detection.png" alt="Detection and autofill settings" width="420">
+</p>
+<p align="center"><sub>UI shown with demo data. The on-page pill and prompts appear inside websites; nothing is submitted for you.</sub></p>
+
 ## Good to know
 
 - **Lost passcodes cannot be reset.** TOTPly is local-only and has no recovery server. Keep encrypted backups and a second authenticator for critical accounts.
