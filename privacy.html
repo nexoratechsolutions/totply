@@ -27,7 +27,7 @@
   <ul>
     <li><strong>Encrypted vault in IndexedDB:</strong> AES-256-GCM ciphertext with salt, nonce and KDF metadata. The master password or PIN is never stored as plaintext in persistent storage.</li>
     <li><strong>Ephemeral session storage:</strong> while unlocked, a derived key and session metadata live in browser-managed session storage so the vault can survive background suspension. This is not written to IndexedDB or local storage and clears on lock/browser restart.</li>
-    <li><strong>Local settings:</strong> auto-lock duration, detection/autofill preferences, trusted domains, notification preference and theme.</li>
+    <li><strong>Local settings:</strong> auto-lock duration, detection/autofill preferences, trusted domains and theme.</li>
   </ul>
 
   <h2>What TOTPly never does</h2>
@@ -45,7 +45,6 @@
     <tbody>
       <tr><td><code>storage</code></td><td>yes</td><td>Encrypted vault, settings and ephemeral session state.</td></tr>
       <tr><td><code>alarms</code></td><td>yes</td><td>Checks inactivity lock deadlines.</td></tr>
-      <tr><td><code>notifications</code></td><td>yes</td><td>Local notices such as locked, unlocked, setup detected or code filled.</td></tr>
       <tr><td><code>scripting</code></td><td>yes</td><td>Registers and runs the user-enabled content script for detection and autofill.</td></tr>
       <tr><td><code>https://*/*</code>, <code>http://*/*</code></td><td><strong>optional</strong></td><td>Requested only when you enable Detection &amp; autofill in Settings. Needed to recognize setup/verification pages. Only HTTPS and loopback HTTP pages are activated.</td></tr>
     </tbody>
