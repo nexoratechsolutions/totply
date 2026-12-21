@@ -19,6 +19,17 @@
 - Automation limits, by design: both suites copy the extension to a temporary directory, pre-grant the optional host permissions (native optional-permission prompts cannot be accepted by headless automation) and open the content-script shadow root so the approval UI can be driven by the test tools. The product build in `dist/` keeps optional permissions and its closed shadow root unchanged. The Chrome expiry-refresh test temporarily uses a 5-second account period to cover a real window boundary quickly.
 - Still not covered here: the native optional-permission prompt through a genuine user gesture, Firefox for Android, mobile input modes and install lifecycle. The full Chrome scenario matrix has not been duplicated one-for-one in Selenium for Firefox; the Firefox suite is a smoke-level subset.
 
+## Manual demo site
+
+Run a realistic local website with request and verification logging to try the extension by hand:
+
+```sh
+bun run demo:site                 # http://localhost:4173
+node scripts/serve-demo-site.mjs --port 4200
+```
+
+Routes: `/` home, `/signup` account + authenticator enrollment (QR and manual key), `/login` password step, `/verify` single code field, `/verify/split` six code boxes, `/trusted` trusted-autofill check, `/safety` fields TOTPly must not fill, `/help` step-by-step guide. The server logs each request, the verification code it received (accepted/rejected) and any fields posted from the safety page, with setup secrets redacted in request URLs. Demo account: `alex@example.test`, TOTP secret shown on `/signup` and `/help`.
+
 To run core tests without a browser:
 
 ```sh

@@ -13,6 +13,7 @@
     "test:browser": "node tests/browser/run.mjs",
     "test:chrome": "node tests/browser/run.mjs --browser=chrome",
     "test:firefox": "node tests/browser/firefox.mjs",
+    "demo:site": "node scripts/serve-demo-site.mjs",
     "lint:firefox": "bun node_modules/web-ext/bin/web-ext.js lint --source-dir dist/firefox",
     "check": "bun run test && bun run build && bun run lint:firefox"
   },
