@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOTPly - Your smart TOTP authenticator</title>
+<meta name="description" content="TOTPly is a private, local-first two-factor authenticator for Chrome and Firefox. Encrypted codes, setup detection and approval-first autofill - without the cloud.">
+<meta property="og:title" content="TOTPly - Your smart TOTP authenticator">
+<meta property="og:description" content="Encrypted codes, setup detection and approval-first autofill for Chrome and Firefox. Local by design.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="hero">
+    <img src="assets/icon.svg" alt="TOTPly icon" width="96" height="96">
+    <h1>TOTPly</h1>
+    <p class="tagline">Your smart TOTP authenticator.</p>
+    <p>Keep your two-factor codes <strong>encrypted on your own device</strong>, recognize account setups only when you allow it, and fill verification codes only after you approve. No cloud vault, no account, no telemetry, no remote code.</p>
+    <p class="actions">
+      <a class="button" href="https://github.com/nexoratechsolutions/totply/releases/latest">Download latest release</a>
+      <a class="button secondary" href="privacy.html">Privacy policy</a>
+    </p>
+    <p class="soon">0.2.0 public preview · Chrome 116+ and Firefox Desktop · unsigned developer builds</p>
+  </header>
+
+  <section>
+    <h2>Install TOTPly</h2>
+    <p>Download the latest release zip for your browser, unzip it, and load it as a developer extension. The source is also available on <a href="https://github.com/nexoratechsolutions/totply">GitHub</a>, and detailed steps live in the <a href="https://github.com/nexoratechsolutions/totply/blob/main/docs/install.md">install guide</a>.</p>
+    <div class="install-grid">
+      <article class="card">
+        <div class="card-head">
+          <span class="logo-tile"><img src="assets/logos/chrome.svg" alt="Google Chrome logo" width="44" height="44"></span>
+          <div class="card-title">
+            <h3>Chrome / Chromium</h3>
+            <p>Works in Chrome, Brave, Edge and other Chromium browsers (Developer mode required).</p>
+          </div>
+          <img class="brand-mark" src="assets/icon.svg" alt="" aria-hidden="true" width="28" height="28">
+        </div>
+        <pre class="cmd"><code id="cmd-chrome">curl -L https://github.com/nexoratechsolutions/totply/releases/latest/download/totply-chrome.zip -o totply-chrome.zip &amp;&amp; rm -rf totply-chrome &amp;&amp; unzip -q totply-chrome.zip -d totply-chrome</code></pre>
+        <div class="row">
+          <button type="button" class="btn-sm" data-copy="cmd-chrome">Copy command</button>
+          <a class="button" href="https://github.com/nexoratechsolutions/totply/releases/latest/download/totply-chrome.zip">Download zip</a>
+        </div>
+        <ol>
+          <li>Run the command (or download and unzip the zip into a folder you keep).</li>
+          <li>Open <code>chrome://extensions</code> and turn on <strong>Developer mode</strong>.</li>
+          <li>Click <strong>Load unpacked</strong> and select the unzipped <code>totply-chrome</code> folder.</li>
+        </ol>
+      </article>
+      <article class="card">
+        <div class="card-head">
+          <span class="logo-tile"><img src="assets/logos/firefox.svg" alt="Firefox logo" width="44" height="44"></span>
+          <div class="card-title">
+            <h3>Firefox</h3>
+            <p>Works in Firefox Desktop. Load the release zip as a temporary add-on until a signed store build is available.</p>
+          </div>
+          <img class="brand-mark" src="assets/icon.svg" alt="" aria-hidden="true" width="28" height="28">
+        </div>
+        <pre class="cmd"><code id="cmd-firefox">curl -L https://github.com/nexoratechsolutions/totply/releases/latest/download/totply-firefox.zip -o totply-firefox.zip &amp;&amp; rm -rf totply-firefox &amp;&amp; unzip -q totply-firefox.zip -d totply-firefox</code></pre>
+        <div class="row">
+          <button type="button" class="btn-sm" data-copy="cmd-firefox">Copy command</button>
+          <a class="button" href="https://github.com/nexoratechsolutions/totply/releases/latest/download/totply-firefox.zip">Download zip</a>
+        </div>
+        <ol>
+          <li>Run the command (or download and unzip the zip into a folder you keep).</li>
+          <li>Open <code>about:debugging</code> → <strong>This Firefox</strong> → <strong>Load Temporary Add-on…</strong>.</li>
+          <li>Select <code>manifest.json</code> inside the unzipped <code>totply-firefox</code> folder.</li>
+        </ol>
+      </article>
+    </div>
+    <p class="soon">On Windows? Use the <strong>Download zip</strong> buttons and unzip with Explorer - no command needed.</p>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <ul>
+      <li><strong>Add an account.</strong> Enter a Base32 setup key, upload a QR screenshot, or let TOTPly recognize an enrollment page when you enable detection.</li>
+      <li><strong>Review before saving.</strong> TOTPly shows the service, username and website. Nothing is saved until you approve it.</li>
+      <li><strong>Approve a fill.</strong> On a verification page, choose the matching account and press <strong>Fill</strong>. TOTPly writes the code using normal input events and never presses Verify or Enter.</li>
+      <li><strong>Stay current safely.</strong> Expired codes refresh only if the field still contains the exact code TOTPly wrote. Editing the field stops further replacement.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Private by design</h2>
+    <ul>
+      <li>Vault accounts, notes, website links and setup drafts are encrypted with AES-256-GCM using PBKDF2-HMAC-SHA-256 (600,000 iterations for new vaults).</li>
+      <li>No analytics, telemetry, advertising, fingerprinting, remote fonts or remote code.</li>
+      <li>Broad website access is <strong>optional</strong>: it is requested only when you enable detection, and disabling detection removes it.</li>
+      <li>Encrypted backups use a separate password and never create a plaintext export file.</li>
+      <li>TOTPly cannot recover a forgotten master password or PIN - keep a separate recovery path for critical accounts.</li>
+    </ul>
+    <p>Read the full <a href="privacy.html">privacy policy</a>.</p>
+  </section>
+
+  <section>
+    <h2>Source &amp; releases</h2>
+    <p>TOTPly is open source from <a href="https://github.com/nexoratechsolutions/totply">NexoraTech Solutions</a> on GitHub, including Chrome and Firefox builds, the <a href="https://github.com/nexoratechsolutions/totply/blob/main/CHANGELOG.md">changelog</a>, <a href="https://github.com/nexoratechsolutions/totply/blob/main/docs/security.md">security model</a> and <a href="https://github.com/nexoratechsolutions/totply/blob/main/docs/testing.md">test notes</a>.</p>
+    <p class="soon">0.2.0 is a public preview. It is not yet available in the Chrome Web Store or Firefox Add-ons and has not had an independent security audit.</p>
+  </section>
+
+  <footer>
+    <p>© 2026 NexoraTech Solutions · <a href="https://github.com/nexoratechsolutions/totply/issues">Support / issues</a> · <a href="privacy.html">Privacy</a></p>
+  </footer>
+</main>
+<script>
+document.querySelectorAll('button[data-copy]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var el = document.getElementById(btn.getAttribute('data-copy'));
+    var text = el.textContent.trim();
+    var label = btn.textContent;
+    var done = function () {
+      btn.textContent = 'Copied!';
+      setTimeout(function () { btn.textContent = label; }, 1500);
+    };
+    var fallback = function () {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+  });
+});
+</script>
+</body>
+</html>
