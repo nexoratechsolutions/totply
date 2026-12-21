@@ -68,6 +68,8 @@ export async function buildAll({ only = null } = {}) {
     await mkdir(dest, { recursive: true });
     for (const asset of assets) await cp(src(asset), join(dest, asset), { recursive: true });
     for (const page of html) await cp(src(page), join(dest, page));
+    await cp(src('popup', 'popup.css'), join(dest, 'popup.css'));
+    await cp(src('options', 'options.css'), join(dest, 'options.css'));
     const metas = [];
     for (const item of bundles) {
       const config = { ...common, entrypoints: [item.entry], root: 'src', format: item.format, metafile: true, ...(item.format === 'iife' ? {} : { outdir: '.tmp/bundles', naming: '[name].js' }) };

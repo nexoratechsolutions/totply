@@ -1,6 +1,4 @@
 import { createRoot } from 'react-dom/client';
-import '../styles/ui.css';
-import './popup.css';
 import { PopupApp } from './Popup.jsx';
 import { fontStyles } from '../ui/auth.jsx';
 document.getElementById('root').style.cssText = fontStyles;

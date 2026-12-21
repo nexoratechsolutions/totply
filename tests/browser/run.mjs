@@ -250,7 +250,7 @@ if (browserType === 'chrome' && context) {
     // The test build pre-grants host permissions because the native prompt cannot be automated headlessly.
     await options.reload();
     await options.getByRole('button', { name: 'Detection & autofill', exact: true }).click();
-    await options.getByRole('switch').click();
+    await options.locator('.toggle-row').first().click();
     await waitFor(async () => (await command('app.snapshot')).settings.detection === true);
     // Registration is finalized after the settings snapshot changes; wait for the background's registration call.
     const registered = await waitFor(async () => {
@@ -468,7 +468,7 @@ if (browserType === 'chrome' && context) {
     await popup.close();
     const options = await ui('options.html', 1280, 900);
     await options.getByRole('button', { name: 'Appearance & alerts', exact: true }).click();
-    const sw = options.getByRole('switch'); const was = await sw.isChecked(); await sw.click();
+    const sw = options.getByRole('switch'); const was = await sw.isChecked(); await options.locator('.toggle-row').first().click();
     await waitFor(async () => (await options.getByRole('switch').isChecked()) !== was);
     await options.getByText('Quiet forest at night', { exact: false }).click();
     await waitFor(async () => (await command('app.snapshot')).settings.theme === 'dark');

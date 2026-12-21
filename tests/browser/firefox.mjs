@@ -35,22 +35,23 @@ async function test(name, fn) {
   }
 }
 
-async function waitFor(fn, timeout = 12000, interval = 120) {
+async function waitFor(fn, timeout = 12000, interval = 120, what = null) {
   const start = Date.now();
   let last;
   while (Date.now() - start < timeout) {
     try { last = await fn(); if (last) return last; } catch (problem) { last = problem; }
     await sleep(interval);
   }
-  throw new Error(`Condition not reached after ${timeout}ms${last instanceof Error ? `: ${last.message}` : ''}`);
+  throw new Error(`Condition not reached after ${timeout}ms waiting for ${what ?? 'condition'}${last instanceof Error ? `: ${last.message}` : ''}`);
 }
 
 async function text() { return (await driver.executeScript('return document.body ? document.body.innerText : ""')) ?? ''; }
 async function waitText(fragment, timeout = 12000) {
-  return waitFor(async () => (await text()).includes(fragment), timeout);
+  // Case-insensitive: CSS text-transform changes rendered innerText (e.g. uppercased eyebrows).
+  return waitFor(async () => (await text()).toLowerCase().includes(fragment.toLowerCase()), timeout, 100, `text "${fragment}"`);
 }
 async function waitCss(selector, timeout = 12000) {
-  return waitFor(async () => (await driver.findElements(By.css(selector))).length > 0, timeout);
+  return waitFor(async () => (await driver.findElements(By.css(selector))).length > 0, timeout, 100, `selector "${selector}"`);
 }
 async function fillCss(selector, value) {
   const element = await waitFor(async () => {
