@@ -8,7 +8,7 @@
 
 Keep your two-factor codes encrypted on your own device. Let TOTPly recognize account setups and fill verification codes only when you approve - no cloud, no account, no telemetry.
 
-[![Version](https://img.shields.io/badge/version-0.2.0_preview-245546)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.0_preview-245546)](CHANGELOG.md)
 [![Website](https://img.shields.io/badge/website-live-245546)](https://nexoratechsolutions.github.io/totply/)
 [![Privacy](https://img.shields.io/badge/privacy-local_by_design-d3a363)](https://nexoratechsolutions.github.io/totply/privacy.html)
 [![Chrome](https://img.shields.io/badge/Chrome-116%2B-245546)](docs/install.md)
@@ -19,7 +19,7 @@ Keep your two-factor codes encrypted on your own device. Let TOTPly recognize ac
 
 </div>
 
-> **0.2.0 public preview - use with care.** TOTPly is not yet listed in the Chrome Web Store or Firefox Add-ons, and its packages are unsigned local developer builds. Keep a second recovery path for critical accounts. See [Release validation](docs/testing.md) for what has been tested.
+> **0.3.0 public preview - use with care.** TOTPly is not yet listed in the Chrome Web Store or Firefox Add-ons, and its packages are unsigned local developer builds. Keep a second recovery path for critical accounts. See [Release validation](docs/testing.md) for what has been tested.
 
 TOTPly is a local-first two-factor authenticator for **Chrome/Chromium** and **Firefox Desktop**. It stores your TOTP accounts in an encrypted browser vault, generates codes on your device, detects authenticator enrollment pages and verification forms when you enable site access, and asks for your approval before saving or filling anything. **TOTPly never presses Verify, Enter or submits your login form.**
 
@@ -45,7 +45,7 @@ TOTPly is a local-first two-factor authenticator for **Chrome/Chromium** and **F
 - **No telemetry.** The extension contains no analytics, advertising SDKs, remote fonts, update pings or upload code.
 - **Read the full policy:** [TOTPly Privacy Policy](https://nexoratechsolutions.github.io/totply/privacy.html) - also available as [docs/PRIVACY.md](docs/PRIVACY.md) and rendered from [site/privacy.html](site/privacy.html).
 
-## Install TOTPly 0.2.0 (preview)
+## Install TOTPly 0.3.0 (preview)
 
 The preview is built from source and loaded as a developer extension. You will need [Bun](https://bun.sh/) and [Git](https://git-scm.com/).
 
@@ -99,7 +99,7 @@ More detailed steps and first-run tips are in the [install guide](docs/install.m
 - **A PIN is weaker than a passphrase.** A 6–12 digit PIN is convenient against casual access but has low entropy. Use a long unique master password if you can.
 - **Detection is helpful, not universal.** TOTPly handles common setup QR images, manual setup keys and verification fields. Custom widgets, shadow-DOM login forms, cross-origin login iframes, passkeys and push approvals are outside its scope.
 - **Never submits for you.** TOTPly does not click Verify or press Enter. Some websites may react to the filled value in their own way; always review the page before continuing.
-- **Preview status.** Version 0.2.0 has not been independently security audited, is not store-signed, and has not completed Firefox for Android or full cross-browser parity testing. See [Security model](docs/security.md) and [Testing and release validation](docs/testing.md).
+- **Preview status.** Version 0.3.0 has not been independently security audited, is not store-signed, and has not completed Firefox for Android or full cross-browser parity testing. See [Security model](docs/security.md) and [Testing and release validation](docs/testing.md).
 
 ## Project links
 

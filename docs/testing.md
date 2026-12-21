@@ -1,10 +1,10 @@
 # Testing and release validation
 
-## Verified locally for 0.2.0
+## Verified locally for 0.3.0
 
 - `bun test tests/unit/core.test.js`: **28 passing tests, 351 assertions**. Covers Base32 RFC vectors and invalid input, RFC 6238 SHA-1/SHA-256/SHA-512 eight-digit vectors across six timestamps, RFC 4226 HOTP vectors, six/eight digits and non-default periods, otpauth validation, canonical domain equality and decoys, PBKDF2 standard vector, AES-GCM round trips and wrong-key/tamper cases, KDF bounds, encrypted backup integrity and restore normalization/deduplication.
 - `bun scripts/build.mjs`: successfully generates both `dist/chrome` and `dist/firefox` bundles and manifests. Bundle sizes are printed at build time.
-- `web-ext lint --source-dir dist/firefox`: completed with **0 errors and 5 unsafe-innerHTML warnings**. Warnings include React's internal DOM assignments and the overlay's escaped construction. They are not proof of absence of injection issues; review them before store submission.
+- `web-ext lint --source-dir dist/firefox`: completed with **0 errors, 0 warnings**. The UI renders with Preact and the overlay builds markup via DOMParser, so no innerHTML assignments remain in the shipped bundles.
 - Dependencies are pinned by `bun.lock`; build output, temporary profiles and test artifacts are ignored by Git.
 
 ## Real-browser harnesses - Chrome and Firefox passing

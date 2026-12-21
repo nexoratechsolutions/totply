@@ -47,7 +47,7 @@ Encrypted accounts and settings remain on your device until you delete them or r
 
 ## Security and your responsibilities
 
-TOTPly encrypts persistent vault data with AES-256-GCM using a password-derived key and PBKDF2-HMAC-SHA-256. No security is absolute: anyone with control of your unlocked browser profile may access displayed codes, and losing your passcode can permanently prevent access. This 0.2.0 preview has not completed an independent security audit or store signing. See [security.md](security.md).
+TOTPly encrypts persistent vault data with AES-256-GCM using a password-derived key and PBKDF2-HMAC-SHA-256. No security is absolute: anyone with control of your unlocked browser profile may access displayed codes, and losing your passcode can permanently prevent access. This 0.3.0 preview has not completed an independent security audit or store signing. See [security.md](security.md).
 
 ## Contact
 

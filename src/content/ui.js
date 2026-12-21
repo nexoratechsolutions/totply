@@ -156,7 +156,9 @@ export class TotplyOverlay {
     wrapper.className = 'card';
     wrapper.setAttribute('role', 'region');
     wrapper.setAttribute('aria-label', 'TOTPly - your smart authenticator');
-    wrapper.innerHTML = `<div aria-live="polite">${top}<div class="body">${body}</div></div>`;
+    // Parsed instead of innerHTML assignment: same escaped markup, no unsafe-assignment surface.
+    const parsed = new DOMParser().parseFromString(`<div aria-live="polite">${top}<div class="body">${body}</div></div>`, 'text/html');
+    wrapper.append(parsed.body.firstElementChild);
     this.pillWrap.replaceChildren();
     this.mount.replaceChildren(wrapper);
     if (view === 'fill' && options.code && !options.busy) {

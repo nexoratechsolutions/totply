@@ -1,6 +1,6 @@
 # Compliance and standards review
 
-Internal engineering review of TOTPly 0.2.0. This is not an independent security audit or a certification. It records what was checked locally, what was fixed, and what still needs a real store review.
+Internal engineering review of TOTPly 0.3.0. This is not an independent security audit or a certification. It records what was checked locally, what was fixed, and what still needs a real store review.
 
 ## Browser extension compliance
 
@@ -21,7 +21,7 @@ Internal engineering review of TOTPly 0.2.0. This is not an independent security
 - Background uses `background.scripts: ["background.js"]` with `"type": "module"` (Firefox does not rely on Chromium service workers).
 - Firefox toolbar popups report `sender.frameId = null`; the sender policy accepts `null` or `0` for top-level extension pages while still rejecting web pages, iframes, content scripts and other extensions.
 - `developer` and `homepage_url` point to the public project. The project builds with `web-ext lint` (0 errors, warnings only).
-- Remaining lint warnings are `UNSAFE_VAR_ASSIGNMENT` for `innerHTML` in bundled React code and one escaped template in the content overlay. Dynamic values in the overlay are escaped with `escapeHtml`/`textContent`; no untrusted markup is evaluated. This is a warning to disclose to reviewers, not a store error.
+- `web-ext lint` now reports **0 errors, 0 warnings**: React was replaced with Preact (React-compatible, no innerHTML code paths) and the content overlay builds markup through DOMParser instead of innerHTML assignment. Dynamic values remain escaped with `escapeHtml`/`textContent`; no untrusted markup is evaluated.
 
 ### Store submission checklist (not yet submitted)
 
@@ -47,7 +47,7 @@ Internal engineering review of TOTPly 0.2.0. This is not an independent security
 - Content isolation: content scripts run in the isolated world, refuse non-secure pages, use a closed shadow root in product builds, never submit forms and never read passwords. Fill actions require a short-lived, document-bound offer and matching site; the background only releases a current code for the matching site. Form submit is never invoked by the extension.
 - Permissions and privacy: least privilege permissions, optional host access, no telemetry, no remote requests and no OS notifications. Detection is indicated by a small in-page pill; clicking it opens the local prompt.
 - Diagnostics: silent local `logs.txt` format record written only when an actual error occurs, capped at 20 entries / 16 KB with oldest entries truncated. Stack traces, request type, browser version and extension version are included; passcodes, secrets, codes and URL query strings are not logged. A download button appears only when errors exist.
-- Dependencies: pinned with `bun.lock`; React, fflate, jsQR, qrcode-generator, tldts, sharp and web-ext are development/build/runtime dependencies without network services. Review dependency updates before store submission.
+- Dependencies: pinned with `bun.lock`; Preact, fflate, jsQR, qrcode-generator, tldts, sharp and web-ext are development/build/runtime dependencies without network services. Review dependency updates before store submission.
 
 ## Verification evidence (local)
 

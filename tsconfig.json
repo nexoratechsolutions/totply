@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "react": [
+        "./node_modules/preact/compat/dist/compat.module.js"
+      ],
+      "react-dom/client": [
+        "./node_modules/preact/compat/client.mjs"
+      ],
+      "react/jsx-runtime": [
+        "./node_modules/preact/compat/jsx-runtime.mjs"
+      ]
+    }
+  }
+}

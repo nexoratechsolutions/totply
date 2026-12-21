@@ -1,6 +1,6 @@
 # Security model and preview limitations
 
-TOTPly is a local-first encrypted authenticator, not a claim of formal certification. The 0.2.0 preview has local Chrome end-to-end and Firefox smoke test passes recorded in [testing.md](testing.md), but it has not had an independent security audit, store signing, or full cross-browser/mobile parity testing.
+TOTPly is a local-first encrypted authenticator, not a claim of formal certification. The 0.3.0 preview has local Chrome end-to-end and Firefox smoke test passes recorded in [testing.md](testing.md), but it has not had an independent security audit, store signing, or full cross-browser/mobile parity testing.
 
 ## Protection goals
 
@@ -8,7 +8,7 @@ TOTPly is a local-first encrypted authenticator, not a claim of formal certifica
 - The passcode, original PIN and plaintext accounts are not written to persistent extension storage. A derived key is kept in background memory and browser session storage while unlocked. Background workers can suspend; this session retains the key until lock or browser restart. UI pages request codes from the background; the vault key does not enter the website content script.
 - Backups are always AES-256-GCM encrypted with a separate password-derived key, fresh salt and nonce, and authenticated metadata. Restoring verifies authentication before changing the vault. Export and import do not write a plaintext intermediate file.
 - The runtime bundles have no telemetry, external UI assets or upload endpoint. Browser session tools and backups stay on the device. The browser itself may contact its vendor for updates or profile sync.
-- Untrusted issuer names are rendered as React text or escaped text in a closed shadow root. Custom icons are locally decoded and re-encoded, not stored as active markup; only raster image signatures are accepted. Website QR decoding is local. Native BarcodeDetector, if present, runs in an extension-origin frame with an explicit origin/source check.
+- Untrusted issuer names are rendered as component text or escaped text in a closed shadow root. Custom icons are locally decoded and re-encoded, not stored as active markup; only raster image signatures are accepted. Website QR decoding is fully local: jsQR runs inside the isolated content script, and the native BarcodeDetector iframe path was removed.
 
 ## Boundaries
 

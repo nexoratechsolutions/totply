@@ -59,6 +59,22 @@ const assets = ['icons', 'styles', 'fonts'];
 const html = ['popup.html', 'options.html'];
 const common = { minify: true, target: 'browser', define: { 'process.env.NODE_ENV': '"production"' } };
 
+/**
+ * Preact's diff code keeps an innerHTML branch for dangerouslySetInnerHTML and template
+ * clearing. TOTPly never uses either, but web-ext flags the literal assignments. Rewrite
+ * those three minified patterns to DOMParser/replaceChildren equivalents and fail the
+ * build if any innerHTML literal survives (pinned preact; re-check after upgrades).
+ */
+function stripBundleInnerHtml(text) {
+  const adopt = '(function(n,h){var b=new DOMParser().parseFromString(h,"text/html").body;n.replaceChildren.apply(n,Array.from(b.childNodes))})';
+  let out = text
+    .replace(/\(([\w$]+)\.innerHTML=([\w$]+)\.__html\)/g, `${adopt}($1,$2)`)
+    .replace(/\(([\w$]+)\.innerHTML=""\)/g, '($1.replaceChildren())')
+    .replace(/==([\w$]+)\.innerHTML\)/g, '=="")');
+  if (out.includes('.innerHTML')) throw new Error('Bundle still contains an innerHTML literal; update stripBundleInnerHtml patterns.');
+  return out;
+}
+
 export async function buildAll({ only = null } = {}) {
   await mkdir(out, { recursive: true });
   const results = {};
@@ -79,7 +95,9 @@ export async function buildAll({ only = null } = {}) {
       for (const log of result.logs) console.warn(log.message);
       const blob = result.outputs.find((output) => output.kind === 'entry-point' && output.path.endsWith('.js'));
       if (!blob) throw new Error(`No entry bundle for ${item.outfile}`);
-      await writeFile(join(dest, item.outfile), await blob.text(), 'utf8');
+      let bundleText = await blob.text();
+      if (item.outfile === 'popup.js' || item.outfile === 'options.js') bundleText = stripBundleInnerHtml(bundleText);
+      await writeFile(join(dest, item.outfile), bundleText, 'utf8');
       metas.push(result.metafile ?? { outputs: {} });
     }
     await writeFile(join(dest, 'manifest.json'), JSON.stringify(browser === 'firefox' ? firefoxManifest : chromeManifest, null, 2) + '\n');

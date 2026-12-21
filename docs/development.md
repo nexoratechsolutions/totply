@@ -40,7 +40,7 @@ bun run test:firefox   # Selenium Firefox smoke scenario
 | [src/storage](../src/storage) | IndexedDB ciphertext store only |
 | [src/background](../src/background) | Serialized vault state machine, operation allowlists, permissions, policy, fill offers and alarms |
 | [src/content](../src/content) | Heuristic field/setup detection, QR decoding, isolated approval overlay and native-setter autofill |
-| [src/popup](../src/popup), [src/options](../src/options), [src/ui](../src/ui) | React interface, onboarding, account manager, settings, storage/import/export UX |
+| [src/popup](../src/popup), [src/options](../src/options), [src/ui](../src/ui) | Preact (React-compatible) interface, onboarding, account manager, settings, storage/import/export UX |
 | [src/shared](../src/shared) | Browser API selection and command/event names |
 | [scripts](../scripts) | Bun build, icons, packaging and loopback-only testing fixtures |
 | [assets/branding](../assets/branding) | Vector icon master used to regenerate the extension and public-site icons |

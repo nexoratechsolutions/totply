@@ -1,6 +1,6 @@
-# Install TOTPly 0.2.0 (preview)
+# Install TOTPly 0.3.0 (preview)
 
-TOTPly 0.2.0 is a public preview distributed as **unsigned developer builds**. It is not yet available in the Chrome Web Store or Firefox Add-ons. You can download the latest release zips from [GitHub Releases](https://github.com/nexoratechsolutions/totply/releases) or build from source below. The public page is at https://nexoratechsolutions.github.io/totply/.
+TOTPly 0.3.0 is a public preview distributed as **unsigned developer builds**. It is not yet available in the Chrome Web Store or Firefox Add-ons. You can download the latest release zips from [GitHub Releases](https://github.com/nexoratechsolutions/totply/releases) or build from source below. The public page is at https://nexoratechsolutions.github.io/totply/.
 
 ## Build from source
 

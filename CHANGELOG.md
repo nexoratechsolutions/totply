@@ -2,22 +2,39 @@
 
 All notable changes to TOTPly are documented here. The project follows [Semantic Versioning](https://semver.org/). Production-store signing and full cross-browser test parity are still release gates.
 
-## Unreleased
+## [0.3.0] - 2026-12-21
+
+Everything since the 0.2.0 release.
 
 ### Fixed
 
-- Firefox toolbar popups report `sender.frameId` as null; the extension-page sender check now accepts null/0 and rejects web pages, iframes and other extensions. This fixes "TOTPly could not complete that request" during first-time vault creation.
-- Theme defaults to `system` and follows the browser/OS color scheme live.
-- PIN first-run setup no longer requires a hidden confirmation field.
-- Content messages shared with UI message names are routed to the content handler again.
+- **Packaged builds shipped without styles.** Popup and options pages now link their stylesheets and the build copies the per-page CSS; Bun's dropped CSS bundle output was the cause of the completely unstyled extension.
+- **"TOTPly could not complete that request" on first login.** Firefox toolbar popups report `sender.frameId` as null; the extension-page sender check now accepts null/0 and still rejects web pages, iframes and other extensions.
+- **Theme follows the browser.** Theme defaults to `system` and resolves `prefers-color-scheme` live, including a CSS-only first paint.
+- **PIN first-run setup** no longer demands a hidden confirmation field ("Passwords do not match" forever).
+- **Content messages** whose names are shared with UI messages (such as in-page `vault.unlock`) are routed to the content handler again.
+- **Trusted-site input** no longer strips colons, so loopback apps can be added as `localhost:port`.
+- **No stray tabs.** Unlock requests from the in-page pill open the real toolbar popup where supported (`action.openPopup`) with a tab fallback; "no linked account" now opens an in-page prompt instead of a popup tab.
+- Icon corners fixed; extension and site icons are rendered from a single vector master (`assets/branding/icon.svg`).
+
+### Added
+
+- **Detection pill.** When TOTPly detects an authenticator setup or a verification field on a page, a small unobtrusive pill appears in the page; clicking it opens the local prompt. Trusted automatic fill still runs without a prompt.
+- **Website autofill when adding accounts.** The Add account dialog prefills the Website field from the active tab URL, so codes are linked to the right site without typing URLs.
+- **Silent production diagnostics.** Errors are written only when they occur to a local `logs.txt`-style record with stack trace, request context, browser and extension version; oldest entries are truncated first and URL query strings are stripped. Options shows Download logs.txt only when errors exist.
+- **Manual demo site** (`bun run demo:site`): a realistic local Meridian workspace with enrollment, sign-in, split code boxes and logged verification attempts for hands-on testing.
+- **README screenshots** of the popup, dialogs and settings pages.
+- `docs/COMPLIANCE.md`: Chrome MV3, Firefox AMO (including the mandatory `data_collection_permissions: none`), RFC 6238/4226/4648 and security review notes with residual risks.
+- Manifest metadata: `homepage_url` on both browsers, Firefox `developer` key, Chrome background declared as a module.
 
 ### Changed
 
-- Removed operating-system notifications and the `notifications` permission. Detection now shows a small in-page TOTPly pill; clicking it opens the local prompt. Trusted automatic fill still runs without a prompt.
-- The Add account dialog prefills the Website field from the active tab URL.
-- Errors are written silently to a local `logs.txt`-style record (stack trace, context, browser/extension version) only when an error occurs, truncated oldest-first, with URL query strings stripped. Options offers Download logs.txt only when errors exist.
-- Removed the unused extension iframe QR decoder; jsQR in the isolated content script handles local QR decoding.
-- Added `docs/COMPLIANCE.md` covering Chrome MV3, Firefox AMO, RFC 6238/4226/4648 and security review notes.
+- **No more OS notifications.** The `notifications` permission and all OS notices were removed; detection is indicated by the in-page pill and interactive prompts only.
+- **Preact instead of React.** Identical React-compatible UI, ~40% smaller popup/options bundles and `web-ext lint` now reports **0 errors, 0 warnings** (the remaining innerHTML warnings came from React's bundled internals; the overlay now builds markup via DOMParser).
+- Removed the unused extension-origin iframe QR decoder; jsQR in the isolated content script handles all local QR decoding.
+- Calmer popup design: compact onboarding header, flat cards, no decorative glows or entrance animations.
+- Public site and docs moved to the repository `site/` with a subtree-split Pages workflow; release workflow packages signed-style zips with SHA256SUMS and changelog notes.
+- Privacy policy, security model, development and testing docs updated to match the new behavior.
 
 ## [0.2.0] - 2026-12-21
 
