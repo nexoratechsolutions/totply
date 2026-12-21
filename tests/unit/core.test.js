@@ -9,6 +9,7 @@ import {
   validateCredential, bytesToBase64, base64ToBytes, DEFAULT_ITERATIONS, randomBytes,
 } from '../../src/crypto/webcrypto.js';
 import { encryptBackup, decryptBackup } from '../../src/crypto/backup.js';
+import { isExtensionPageSender } from '../../src/shared/protocol.js';
 
 const encoder = new TextEncoder();
 const ascii = (text) => encoder.encode(text);
@@ -271,5 +272,22 @@ describe('account normalization and restore', () => {
     expect(added.added).toBe(1); expect(added.payload.accounts[1].id).not.toBe(inventory[0].id);
     const many = Array.from({ length: 401 }, (_, i) => ({ ...inventory[0], id: `x${i}`, accountName: `a${i}` }));
     expect(() => restoreAccounts({ accounts: [] }, many, { preferNewVault: true })).toThrow(VaultError);
+  });
+});
+
+describe('Extension page sender policy', () => {
+  const base = 'moz-extension://abc123/';
+  const meta = { extensionId: 'totply@nexoratech.solutions', extensionBase: base };
+  test('accepts extension pages in tabs and Firefox toolbar popups (frameId null)', () => {
+    expect(isExtensionPageSender({ id: meta.extensionId, frameId: 0, url: `${base}popup.html` }, meta)).toBe(true);
+    expect(isExtensionPageSender({ id: meta.extensionId, frameId: null, url: `${base}popup.html` }, meta)).toBe(true);
+    expect(isExtensionPageSender({ id: meta.extensionId, frameId: undefined, url: `${base}options.html` }, meta)).toBe(true);
+  });
+  test('rejects iframes, content scripts, other origins and other extensions', () => {
+    expect(isExtensionPageSender({ id: meta.extensionId, frameId: 3, url: `${base}popup.html` }, meta)).toBe(false);
+    expect(isExtensionPageSender({ id: meta.extensionId, frameId: 0, url: 'https://example.test/login' }, meta)).toBe(false);
+    expect(isExtensionPageSender({ id: 'other@extension', frameId: 0, url: `${base}popup.html` }, meta)).toBe(false);
+    expect(isExtensionPageSender({ id: meta.extensionId, frameId: 0, url: 'moz-extension://999/options.html' }, meta)).toBe(false);
+    expect(isExtensionPageSender(null, meta)).toBe(false);
   });
 });

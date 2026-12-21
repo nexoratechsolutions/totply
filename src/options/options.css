@@ -333,3 +333,5 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   .options-footer { flex-wrap: wrap; gap: 10px 14px; }
   .options-footer .footer-key { margin-left: 0; width: 100%; }
 }
+
+.log-download { margin: 0 0 8px 2px; font-size: 11px; }

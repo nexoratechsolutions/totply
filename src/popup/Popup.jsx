@@ -4,7 +4,7 @@ import { Icon, Logo } from '../ui/Icon.jsx';
 import { AccountArt, accountHint } from '../ui/AccountArt.jsx';
 import { TotpField } from '../ui/TotpField.jsx';
 import { AccountDialog } from '../ui/AccountDialog.jsx';
-import { PasswordInput, PasscodeMeter, useStoredTheme } from '../ui/auth.jsx';
+import { PasswordInput, PasscodeMeter, applyTheme, resolveTheme, useStoredTheme } from '../ui/auth.jsx';
 
 export function PopupApp({ initialReview = null }) {
   const [snap, setSnap] = useState(null);
@@ -38,7 +38,7 @@ export function PopupApp({ initialReview = null }) {
         const pin = await command('vault.peekPin').catch(() => null);
         if (pin) setRevealedPin(pin);
       }
-      document.documentElement.dataset.theme = next.settings?.theme ?? next.prefs?.theme ?? theme;
+      applyTheme(next.settings?.theme ?? next.prefs?.theme ?? theme);
       return next;
     } catch (problem) { setError(problem.message); return null; }
   }, [theme]);
@@ -68,7 +68,7 @@ export function PopupApp({ initialReview = null }) {
 
   useEffect(() => {
     if (dialog?.mode === 'review') return;
-    document.documentElement.dataset.theme = snap?.settings?.theme ?? snap?.prefs?.theme ?? theme;
+    applyTheme(snap?.settings?.theme ?? snap?.prefs?.theme ?? theme);
   }, [snap, theme]);
 
   useEffect(() => {
@@ -241,9 +241,10 @@ export function SetupView({ passcode, setPasscode, pin, setPin, busy, error, set
   const [mode, setMode] = useState('password');
   const [confirmation, setConfirmation] = useState('');
   const [strength, setStrength] = useState({ score: 0, label: '' });
+  const effectiveTheme = resolveTheme(theme);
   return <div className="onboarding">
     <section className="onboarding-intro"><span className="intro-badge"><Icon name="shield" size={16} /></span><div className="intro-copy-group"><h1>Create your vault</h1><p className="intro-copy">Codes stay encrypted in this browser. No account, no cloud, no telemetry.</p></div></section>
-    <form className="auth-form" onSubmit={(event) => { event.preventDefault(); if (passcode !== confirmation) { setError('Passwords do not match.'); return; } if (mode === 'pin' && !/^\d{6,12}$/.test(pin)) { setError('Use a PIN with 6 to 12 digits.'); return; } onCreate(mode, mode === 'pin' ? pin : null); }} noValidate>
+    <form className="auth-form" onSubmit={(event) => { event.preventDefault(); if (mode === 'password' && passcode !== confirmation) { setError('Passwords do not match.'); return; } if (mode === 'pin' && !/^\d{6,12}$/.test(pin)) { setError('Use a PIN with 6 to 12 digits.'); return; } onCreate(mode, mode === 'pin' ? pin : null); }} noValidate>
       {error && <div className="form-alert" role="alert"><Icon name="alert" size={15} />{error}</div>}
       <PasswordInput id="new-vault-password" label={mode === 'pin' ? 'Create a master password first (for recovery-grade protection)' : 'Master password'} value={passcode} onChange={setPasscode} onStrength={setStrength} placeholder="At least 12 characters" autoComplete="new-password" autoFocus hint={<p className="field-help">Use a unique passphrase. TOTPly never receives it, so it cannot reset it for you.</p>} />
       {mode === 'password' && <PasswordInput id="confirm-vault-password" label="Confirm master password" value={confirmation} onChange={setConfirmation} placeholder="Enter it once more" autoComplete="new-password" />}
@@ -253,7 +254,7 @@ export function SetupView({ passcode, setPasscode, pin, setPin, busy, error, set
       <button className="button primary wide-button" type="submit" disabled={busy || mode === 'pin' && !/^\d{6,12}$/.test(pin)}>{busy ? 'Deriving your vault key…' : mode === 'pin' ? 'Use this PIN to unlock' : 'Create encrypted vault'} <Icon name="chevron" size={16} /></button>
       <div className="alt-choice"><span>{mode === 'pin' ? 'Changed your mind?' : 'Prefer a PIN instead?'}</span><button type="button" className="text-button" onClick={() => { setMode(mode === 'pin' ? 'password' : 'pin'); setPasscode(''); setConfirmation(''); setPin(''); setError(''); }}>{mode === 'pin' ? 'Use a master password' : 'Set up a PIN'}</button></div>
       <p className="auth-footnote"><Icon name="lock" size={11} /> PBKDF2-SHA-256 · AES-256-GCM · Local only</p>
-      <button type="button" className="theme-toggle" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={14} />{theme === 'dark' ? 'Use light theme' : 'Use dark theme'}</button>
+      <button type="button" className="theme-toggle" onClick={() => setTheme(effectiveTheme === 'dark' ? 'light' : 'dark')}><Icon name={effectiveTheme === 'dark' ? 'sun' : 'moon'} size={14} />{effectiveTheme === 'dark' ? 'Use light theme' : 'Use dark theme'}</button>
     </form>
   </div>;
 }

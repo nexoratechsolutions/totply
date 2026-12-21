@@ -23,6 +23,13 @@ export const UI_MESSAGES = new Set([
   'trusted.add', 'trusted.remove', 'backup.export', 'backup.import', 'backup.preview', 'draft.get', 'draft.discard-all', 'fill.active',
 ]);
 
+/** Extension pages can live in a tab (options, popup opened as a review tab). Firefox toolbar popups report frameId null. */
+export function isExtensionPageSender(sender, { extensionId, extensionBase }) {
+  if (!sender || sender.id !== extensionId) return false;
+  if (sender.frameId != null && sender.frameId !== 0) return false;
+  return typeof sender.url === 'string' && sender.url.startsWith(extensionBase);
+}
+
 export function errorEnvelope(error) {
   if (error?.code && error?.message) return { ok: false, error: { code: error.code, message: error.message } };
   if (error?.name === 'QuotaExceededError') return { ok: false, error: { code: 'STORAGE_FULL', message: 'Browser storage is full. Export a backup and free some space.' } };

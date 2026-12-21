@@ -1,5 +1,6 @@
 import { api } from '../shared/browser.js';
-import { ALL_SITES_ORIGINS, CONTENT_MESSAGES, EVENTS, UI_MESSAGES, errorEnvelope } from '../shared/protocol.js';
+import { ALL_SITES_ORIGINS, CONTENT_MESSAGES, EVENTS, UI_MESSAGES, errorEnvelope, isExtensionPageSender } from '../shared/protocol.js';
+import { logError } from '../shared/log.js';
 import { VaultError } from '../crypto/webcrypto.js';
 import { decryptBackup, encryptBackup } from '../crypto/backup.js';
 import { toPublicAccount } from '../core/model.js';
@@ -35,7 +36,7 @@ const prefs = {
 // Extension pages can live in a browser tab (options, and popup opened as a review tab),
 // so a populated sender.tab is not a page-origin signal. Trust only our own extension origin.
 const extensionBase = api.runtime.getURL('');
-const fromUi = (sender) => sender.id === api.runtime.id && sender.frameId === 0 && typeof sender.url === 'string' && sender.url.startsWith(extensionBase);
+const fromUi = (sender) => isExtensionPageSender(sender, { extensionId: api.runtime.id, extensionBase });
 const isLocked = (now = Date.now()) => !session.isUnlocked() || session.maybeExpire(now);
 const documents = new Map();
 const offers = new Map();
@@ -431,6 +432,11 @@ async function handleUi(message) {
 api.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message.type !== 'string' || sender.id !== api.runtime.id) return;
   const uiSender = fromUi(sender);
+  const respondError = (error) => {
+    sendResponse(errorEnvelope(error));
+    // Log after responding so diagnostics never delay or block the request path.
+    void logError('background', error, { type: message.type });
+  };
   if (uiSender && message.type === 'totply.generate') {
     Promise.resolve().then(async () => {
       if (isLocked()) { if (session.maybeExpire()) await expire(); throw new VaultError('LOCKED', 'Unlock TOTPly to view codes.'); }
@@ -443,16 +449,21 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
         codes.push({ id, ...await generateTotp(account, now) });
       }
       return { now, codes };
-    }).then((data) => sendResponse({ ok: true, data })).catch((error) => sendResponse(errorEnvelope(error)));
+    }).then((data) => sendResponse({ ok: true, data })).catch(respondError);
     return true;
   }
   if (uiSender) {
     if (!UI_MESSAGES.has(message.type)) return;
-    Promise.resolve().then(() => handleUi(message)).then((data) => sendResponse({ ok: true, data })).catch((error) => sendResponse(errorEnvelope(error)));
+    Promise.resolve().then(() => handleUi(message)).then((data) => sendResponse({ ok: true, data })).catch(respondError);
     return true;
   }
+  // An extension-page message rejected by the sender check would otherwise fail silently.
+  if (UI_MESSAGES.has(message.type) && !CONTENT_MESSAGES.has(message.type)) {
+    void logError('background', new Error('Extension page message rejected by sender check.'), { type: message.type, frameId: sender.frameId ?? null, url: sender.url ?? null });
+    return;
+  }
   if (!CONTENT_MESSAGES.has(message.type)) return;
-  Promise.resolve().then(() => handlePage(message, sender)).then((data) => sendResponse({ ok: true, data })).catch((error) => sendResponse(errorEnvelope(error)));
+  Promise.resolve().then(() => handlePage(message, sender)).then((data) => sendResponse({ ok: true, data })).catch(respondError);
   return true;
 });
 

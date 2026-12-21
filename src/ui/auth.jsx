@@ -1,16 +1,40 @@
 import { useEffect, useState } from 'react';
 import { Icon } from './Icon.jsx';
 
+export const THEME_VALUES = ['light', 'dark', 'system'];
+
+/** Resolve the stored theme preference to the concrete look currently in effect. */
+export function resolveTheme(theme) {
+  if (theme === 'dark' || theme === 'light') return theme;
+  try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch { return 'light'; }
+}
+
+/** Apply the theme preference to the page; "system" follows the browser/OS color scheme live. */
+export function applyTheme(theme) {
+  const resolved = resolveTheme(theme);
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.dataset.themePreference = theme;
+  document.documentElement.style.colorScheme = resolved;
+  return resolved;
+}
+
 export function useStoredTheme() {
   const [theme, setThemeState] = useState(() => {
-    try { const value = localStorage.getItem('totply.theme'); return ['light', 'dark', 'system'].includes(value) ? value : 'light'; } catch { return 'light'; }
+    try { const value = localStorage.getItem('totply.theme'); return THEME_VALUES.includes(value) ? value : 'system'; } catch { return 'system'; }
   });
   const setTheme = (value) => {
-    if (!['light', 'dark', 'system'].includes(value)) return;
+    if (!THEME_VALUES.includes(value)) return;
     setThemeState(value);
     try { localStorage.setItem('totply.theme', value); } catch { /* UI preference only. */ }
   };
-  useEffect(() => { document.documentElement.dataset.theme = theme; document.documentElement.style.colorScheme = theme === 'system' ? 'light dark' : theme; }, [theme]);
+  useEffect(() => {
+    applyTheme(theme);
+    if (theme !== 'system' || typeof window.matchMedia !== 'function') return undefined;
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => applyTheme('system');
+    query.addEventListener?.('change', onChange);
+    return () => query.removeEventListener?.('change', onChange);
+  }, [theme]);
   return { theme, setTheme };
 }
 

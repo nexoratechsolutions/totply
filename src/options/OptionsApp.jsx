@@ -3,7 +3,8 @@ import { api, command, createDownload } from '../ui/api.js';
 import { Icon, Logo } from '../ui/Icon.jsx';
 import { AccountArt, accountHint } from '../ui/AccountArt.jsx';
 import { AccountDialog } from '../ui/AccountDialog.jsx';
-import { PasswordInput, PasscodeMeter, useStoredTheme } from '../ui/auth.jsx';
+import { PasswordInput, PasscodeMeter, applyTheme, resolveTheme, useStoredTheme } from '../ui/auth.jsx';
+import { readErrorLogText } from '../shared/log.js';
 import { readFileAsDataUrl, readTextFile } from '../ui/files.js';
 import { ALL_SITES_ORIGINS } from '../shared/protocol.js';
 
@@ -28,25 +29,28 @@ export function OptionsApp() {
   const [revealedPin, setRevealedPin] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [mobileNav, setMobileNav] = useState(false);
+  const [logText, setLogText] = useState('');
   const toastTimer = useRef(null);
   const savedTheme = useStoredTheme();
   const form = snap?.settings ? { ...DEFAULT_FORM, ...snap.settings } : null;
 
+  const refreshLog = useCallback(async () => { setLogText(await readErrorLogText()); }, []);
   const refresh = useCallback(async () => {
     const next = await command('app.snapshot');
     setSnap(next); setNow(Date.now());
-    document.documentElement.dataset.theme = next.settings?.theme ?? next.prefs?.theme ?? savedTheme.theme;
+    applyTheme(next.settings?.theme ?? next.prefs?.theme ?? savedTheme.theme);
+    void refreshLog();
     return next;
-  }, [savedTheme.theme]);
+  }, [savedTheme.theme, refreshLog]);
 
   useEffect(() => {
-    refresh().catch((problem) => setError(problem.message));
+    refresh().catch((problem) => { setError(problem.message); void refreshLog(); });
     const tick = setInterval(() => {
       setNow(Date.now());
       if (!document.hidden) command('vault.touch').then((result) => { if (result.locked) refresh().catch(() => {}); }).catch(() => {});
     }, 5000);
     return () => { clearInterval(tick); clearTimeout(toastTimer.current); };
-  }, [refresh]);
+  }, [refresh, refreshLog]);
 
   useEffect(() => {
     const onMessage = (message) => {
@@ -67,7 +71,7 @@ export function OptionsApp() {
   }, []);
 
   const flash = (message) => { setNotice(message); setError(''); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setNotice(''), 3500); };
-  const fail = (problem) => { setNotice(''); setError(problem.message ?? 'Something went wrong.'); };
+  const fail = (problem) => { setNotice(''); setError(problem.message ?? 'Something went wrong.'); void refreshLog(); };
 
   async function unlock() {
     if (busy || !passcode) return;
@@ -85,7 +89,7 @@ export function OptionsApp() {
     if (type === 'pin' && !/^\d{6,12}$/.test(pin)) { setError('Use a PIN with 6 to 12 digits.'); return; }
     setBusy(true); setError('');
     try {
-      await command('vault.create', { passcode, lockType: 'password', settings: { autoLockMs: 300000, theme: savedTheme.theme === 'system' ? 'light' : savedTheme.theme } });
+      await command('vault.create', { passcode, lockType: 'password', settings: { autoLockMs: 300000, theme: savedTheme.theme } });
       if (type === 'pin') {
         const state = await command('vault.changePasscode', { current: passcode, replacement: pin, lockType: 'pin' });
         if (state.pendingPinReveal) setRevealedPin(await command('vault.peekPin').catch(() => null));
@@ -155,6 +159,7 @@ export function OptionsApp() {
       <nav aria-label="Settings sections">{tabDefs.map(([id, label, icon]) => <button key={id} className={`nav-item ${tab === id ? 'active' : ''}`} onClick={() => navigate(id)} aria-current={tab === id ? 'page' : undefined}><Icon name={icon} size={18} /><span>{label}</span>{id === 'trusted' && unlocked && snap.trustedSites.length > 0 && <small>{snap.trustedSites.length}</small>}</button>)}</nav>
       <div className="sidebar-bottom">
         <div className="privacy-card"><span className="privacy-card-icon"><Icon name="shield" size={19} /></span><h3>Yours. And only yours.</h3><p>Keys are encrypted before they touch storage. No cloud, no tracking, no outgoing code requests.</p><a href="https://nexoratechsolutions.github.io/totply/privacy.html" target="_blank" rel="noreferrer">Privacy policy <Icon name="chevron" size={12} /></a></div>
+        {logText && <button className="text-button log-download" onClick={() => createDownload('totply-logs.txt', logText, 'text/plain')}><Icon name="download" size={13} /> Download logs.txt</button>}
         <div className="sidebar-build"><span className="status-dot" /> Local vault <span>v{snap.version}</span></div>
       </div>
     </aside>
@@ -210,7 +215,7 @@ function FirstRun({ passcode, setPasscode, confirm, setConfirm, pin, setPin, mod
       <button type="submit" className="button primary wide-button" disabled={busy || !passcode || !confirm}>{busy ? 'Deriving without shortcuts…' : mode === 'pin' ? 'Create vault & set PIN' : 'Create my encrypted vault'} <Icon name="chevron" size={16} /></button>
       <div className="alt-choice"><span>{mode === 'pin' ? 'A master password is stronger.' : 'Want a simpler numeric PIN?'}</span><button type="button" className="text-button" onClick={() => { setMode(mode === 'pin' ? 'password' : 'pin'); setPasscode(''); setConfirm(''); setPin(''); setError(''); }}>{mode === 'pin' ? 'Use a master password' : 'Use a PIN instead'}</button></div>
       <p className="auth-footnote"><Icon name="lock" size={12} /> PBKDF2-SHA-256 → AES-256-GCM <span>·</span> 600,000 iterations</p>
-      <button type="button" className="theme-toggle" onClick={() => onTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={14} />{theme === 'dark' ? 'Use light appearance' : 'Use dark appearance'}</button>
+      <button type="button" className="theme-toggle" onClick={() => onTheme(resolveTheme(theme) === 'dark' ? 'light' : 'dark')}><Icon name={resolveTheme(theme) === 'dark' ? 'sun' : 'moon'} size={14} />{resolveTheme(theme) === 'dark' ? 'Use light appearance' : 'Use dark appearance'}</button>
     </form><p className="gate-small"><strong>One important thing:</strong> If you forget your master password, nobody can recover your vault. Keep encrypted backups and, for critical accounts, a second authenticator.</p></div>;
 }
 

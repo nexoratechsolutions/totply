@@ -1,4 +1,5 @@
 import { api } from '../shared/browser.js';
+import { logError } from '../shared/log.js';
 
 export { api };
 
@@ -6,22 +7,27 @@ export async function command(type, payload = {}) {
   try {
     const response = await api.runtime.sendMessage({ type, ...payload });
     if (!response?.ok) {
-      const error = new Error(response?.error?.message ?? 'TOTPly could not complete that request.');
-      error.code = response?.error?.code ?? 'UNAVAILABLE';
+      const message = response?.error?.message ?? (response === undefined || response === null
+        ? 'TOTPly could not reach its background service. Reopen the extension and try again.'
+        : 'TOTPly could not complete that request.');
+      const error = Object.assign(new Error(message), { code: response?.error?.code ?? 'UNAVAILABLE' });
+      void logError('ui', error, { type, code: error.code });
       throw error;
     }
     return response.data;
   } catch (error) {
-    if (error.code) throw error;
-    throw Object.assign(new Error('TOTPly could not connect to its local vault. Reopen the extension and try again.'), { code: 'DISCONNECTED' });
+    if (error?.code) throw error;
+    const disconnected = Object.assign(new Error('TOTPly could not connect to its local vault. Reopen the extension and try again.'), { code: 'DISCONNECTED' });
+    void logError('ui', error, { type, code: 'DISCONNECTED' });
+    throw disconnected;
   }
 }
 
 export async function generateCodes(ids) {
   const response = await api.runtime.sendMessage({ type: 'totply.generate', ids });
   if (!response?.ok) {
-    const error = new Error(response?.error?.message ?? 'Unlock TOTPly to view codes.');
-    error.code = response?.error?.code ?? 'DISCONNECTED';
+    const error = Object.assign(new Error(response?.error?.message ?? 'Unlock TOTPly to view codes.'), { code: response?.error?.code ?? 'DISCONNECTED' });
+    void logError('ui', error, { type: 'totply.generate', code: error.code });
     throw error;
   }
   return response.data;
