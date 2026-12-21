@@ -43,7 +43,7 @@ bun run test:firefox   # Selenium Firefox smoke scenario
 | [src/popup](../src/popup), [src/options](../src/options), [src/ui](../src/ui) | React interface, onboarding, account manager, settings, storage/import/export UX |
 | [src/shared](../src/shared) | Browser API selection and command/event names |
 | [scripts](../scripts) | Bun build, icons, packaging and loopback-only testing fixtures |
-| [assets/branding](../assets/branding) | Source icon master used to regenerate the extension and public-site icons |
+| [assets/branding](../assets/branding) | Vector icon master used to regenerate the extension and public-site icons |
 | [tests/unit](../tests/unit) | RFC vectors, storage-format crypto and validation tests |
 | [tests/browser](../tests/browser) | Chromium Playwright suite and Firefox Selenium smoke suite |
 | [site](../site) | Static GitHub Pages homepage and privacy policy, deployed by `.github/workflows/pages.yml` |

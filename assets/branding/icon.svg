@@ -1,0 +1,284 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Background emerald green radial gradient -->
+    <radialGradient id="bg-grad" cx="50%" cy="42%" r="65%" fx="50%" fy="35%">
+      <stop offset="0%" stop-color="#1b6a3b"/>
+      <stop offset="55%" stop-color="#11512c"/>
+      <stop offset="100%" stop-color="#093019"/>
+    </radialGradient>
+
+    <!-- Subtle inner border gradient for the app icon -->
+    <linearGradient id="inner-bevel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4ba06c" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#1d683b" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#062111" stop-opacity="0.5"/>
+    </linearGradient>
+
+    <!-- Primary metallic gold gradient -->
+    <linearGradient id="gold-main" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff4c4"/>
+      <stop offset="22%" stop-color="#e5c87b"/>
+      <stop offset="50%" stop-color="#c69e4d"/>
+      <stop offset="78%" stop-color="#f2dc9b"/>
+      <stop offset="100%" stop-color="#8c6925"/>
+    </linearGradient>
+
+    <!-- Lighter gold highlight gradient (top-left bevels) -->
+    <linearGradient id="gold-light" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff8d6"/>
+      <stop offset="55%" stop-color="#ebd18a"/>
+      <stop offset="100%" stop-color="#b88e3d"/>
+    </linearGradient>
+
+    <!-- Darker gold shadow gradient (bottom-right bevels) -->
+    <linearGradient id="gold-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c9a250"/>
+      <stop offset="50%" stop-color="#9e782e"/>
+      <stop offset="100%" stop-color="#694c14"/>
+    </linearGradient>
+
+    <!-- Outer ring metallic stroke -->
+    <linearGradient id="ring-grad" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#fff2bd"/>
+      <stop offset="30%" stop-color="#d4b160"/>
+      <stop offset="65%" stop-color="#8f6c27"/>
+      <stop offset="100%" stop-color="#e8cd82"/>
+    </linearGradient>
+
+    <!-- Shield interior green gradient -->
+    <radialGradient id="shield-inner-bg" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#1f7041"/>
+      <stop offset="65%" stop-color="#104928"/>
+      <stop offset="100%" stop-color="#072b16"/>
+    </radialGradient>
+
+    <!-- Shield inner rim highlight -->
+    <linearGradient id="shield-inner-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3a915d"/>
+      <stop offset="50%" stop-color="#165732"/>
+      <stop offset="100%" stop-color="#052110"/>
+    </linearGradient>
+
+    <!-- Drop shadow for shield -->
+    <filter id="shield-shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#021409" flood-opacity="0.75"/>
+    </filter>
+
+    <!-- Drop shadow for the central key -->
+    <filter id="key-shadow" x="-25%" y="-15%" width="150%" height="135%">
+      <feDropShadow dx="2" dy="6" stdDeviation="4" flood-color="#021409" flood-opacity="0.7"/>
+    </filter>
+
+    <!-- Soft glow behind the dial/shield -->
+    <radialGradient id="center-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f7e29c" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#2fa35e" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 1. App Icon Base -->
+  <rect x="0" y="0" width="512" height="512" rx="118" ry="118" fill="url(#bg-grad)"/>
+  <rect x="14" y="14" width="484" height="484" rx="104" ry="104" fill="none" stroke="url(#inner-bevel)" stroke-width="3"/>
+
+  <!-- Subtle ambient glow in center -->
+  <circle cx="256" cy="256" r="215" fill="url(#center-glow)"/>
+
+  <!-- 2. Outer Circular Clock Dial -->
+  <g id="clock-dial">
+    <!-- Main thin gold outer ring -->
+    <circle cx="256" cy="256" r="196" fill="none" stroke="url(#ring-grad)" stroke-width="3.5"/>
+    <circle cx="256" cy="256" r="191.5" fill="none" stroke="#082e18" stroke-width="2" opacity="0.6"/>
+
+    <!-- Top-right highlighted progress arc (12 o'clock to 1 o'clock) -->
+    <path d="M 266 72 A 184 184 0 0 1 345 96" fill="none" stroke="url(#gold-light)" stroke-width="11" stroke-linecap="butt" opacity="0.45"/>
+    <path d="M 266 72 A 184 184 0 0 1 345 96" fill="none" stroke="url(#gold-main)" stroke-width="11" stroke-dasharray="14 3.5" opacity="0.9"/>
+
+    <!-- 12 Major Hour Ticks -->
+    <g id="major-ticks" stroke="url(#gold-light)" stroke-linecap="round">
+      <!-- 12, 3, 6, 9 o'clock (longer & thicker) -->
+      <line x1="256" y1="68" x2="256" y2="88" stroke-width="6"/>
+      <line x1="444" y1="256" x2="424" y2="256" stroke-width="6"/>
+      <line x1="256" y1="444" x2="256" y2="424" stroke-width="6"/>
+      <line x1="68" y1="256" x2="88" y2="256" stroke-width="6"/>
+
+      <!-- Intermediate Hour Ticks -->
+      <line x1="350" y1="93" x2="342" y2="107" stroke-width="4.5"/>
+      <line x1="419" y1="162" x2="405" y2="170" stroke-width="4.5"/>
+      <line x1="419" y1="350" x2="405" y2="342" stroke-width="4.5"/>
+      <line x1="350" y1="419" x2="342" y2="405" stroke-width="4.5"/>
+      <line x1="162" y1="419" x2="170" y2="405" stroke-width="4.5"/>
+      <line x1="93" y1="350" x2="107" y2="342" stroke-width="4.5"/>
+      <line x1="93" y1="162" x2="107" y2="170" stroke-width="4.5"/>
+      <line x1="162" y1="93" x2="170" y2="107" stroke-width="4.5"/>
+    </g>
+
+    <!-- Minor Minute Ticks -->
+    <g id="minor-ticks" stroke="#d9bc6e" stroke-width="2" stroke-linecap="round" opacity="0.85">
+      <!-- Using rotation transforms around center (256, 256) -->
+      <g transform="rotate(6 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(12 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(18 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(24 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+
+      <g transform="rotate(36 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(42 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(48 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(54 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+
+      <g transform="rotate(66 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(72 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(78 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(84 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+
+      <g transform="rotate(96 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(102 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(108 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(114 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+
+      <g transform="rotate(126 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(132 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(138 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(144 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+
+      <g transform="rotate(156 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(162 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(168 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(174 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+
+      <g transform="rotate(186 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(192 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(198 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(204 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+
+      <g transform="rotate(216 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(222 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(228 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(234 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+
+      <g transform="rotate(246 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(252 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(258 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(264 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+
+      <g transform="rotate(276 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(282 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(288 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(294 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+
+      <g transform="rotate(306 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(312 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(318 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(324 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+
+      <g transform="rotate(336 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(342 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(348 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+      <g transform="rotate(354 256 256)"><line x1="256" y1="70" x2="256" y2="79"/></g>
+    </g>
+  </g>
+
+  <!-- 3. Central Beveled Gold Shield -->
+  <g id="shield" filter="url(#shield-shadow)">
+    <!-- Outer Gold Shield Silhouette -->
+    <path d="M 256 108 
+             C 298 144, 344 161, 378 168 
+             L 378 242 
+             C 378 318, 326 372, 256 404 
+             C 186 372, 134 318, 134 242 
+             L 134 168 
+             C 168 161, 214 144, 256 108 Z"
+          fill="url(#gold-main)" stroke="#fff4c4" stroke-width="1"/>
+
+    <!-- Top-Left Highlight Bevel -->
+    <path d="M 256 108 
+             C 214 144, 168 161, 134 168 
+             L 134 242 
+             C 134 318, 186 372, 256 404 
+             L 256 382 
+             C 198 352, 152 306, 152 242 
+             L 152 182 
+             C 182 175, 222 160, 256 130 Z"
+          fill="url(#gold-light)" opacity="0.65"/>
+
+    <!-- Bottom-Right Shadow Bevel -->
+    <path d="M 256 108 
+             C 298 144, 344 161, 378 168 
+             L 378 242 
+             C 378 318, 326 372, 256 404 
+             L 256 382 
+             C 314 352, 360 306, 360 242 
+             L 360 182 
+             C 330 175, 290 160, 256 130 Z"
+          fill="url(#gold-dark)" opacity="0.7"/>
+
+    <!-- Shield Dark Green Recessed Interior -->
+    <path d="M 256 134 
+             C 288 163, 328 176, 356 182 
+             L 356 242 
+             C 356 303, 312 349, 256 378 
+             C 200 349, 156 303, 156 242 
+             L 156 182 
+             C 184 176, 224 163, 256 134 Z"
+          fill="url(#shield-inner-bg)" stroke="#052110" stroke-width="3"/>
+
+    <!-- Inner Emerald Bevel Trim -->
+    <path d="M 256 146 
+             C 284 172, 318 184, 344 190 
+             L 344 242 
+             C 344 296, 304 338, 256 364 
+             C 208 338, 168 296, 168 242 
+             L 168 190 
+             C 194 184, 228 172, 256 146 Z"
+          fill="none" stroke="url(#shield-inner-rim)" stroke-width="4" opacity="0.9"/>
+  </g>
+
+  <!-- 4. Central Gold Key -->
+  <g id="gold-key" filter="url(#key-shadow)">
+    <!-- Key Outer Silhouette -->
+    <path d="M 256 188 
+             A 13 13 0 0 1 268.5 198 
+             L 285 208 
+             L 285 232 
+             L 269 242 
+             L 269 248 
+             L 276 248 
+             L 276 256 
+             L 265 256 
+             L 265 294 
+             L 282 294 
+             L 282 308 
+             L 274 308 
+             L 274 302 
+             L 269 302 
+             L 269 308 
+             L 265 308 
+             L 265 316 
+             L 282 316 
+             L 282 326 
+             L 265 326 
+             L 265 330 
+             L 256 340 
+             L 247 330 
+             L 247 256 
+             L 236 256 
+             L 236 248 
+             L 243 248 
+             L 243 242 
+             L 227 232 
+             L 227 208 
+             L 243.5 198 
+             A 13 13 0 0 1 256 188 Z"
+          fill="url(#gold-main)" stroke="#fff4c4" stroke-width="0.8" stroke-linejoin="round"/>
+
+    <!-- Top circular loop hole -->
+    <circle cx="256" cy="200" r="6" fill="#0d4023" stroke="#b0883a" stroke-width="1.5"/>
+
+    <!-- Hexagonal bow inner cutout -->
+    <polygon points="256,210 274,216 274,228 256,238 238,228 238,216"
+             fill="#0d4023" stroke="#fff2bd" stroke-width="1.2" stroke-linejoin="round"/>
+
+    <!-- Vertical center highlight ridge along the shaft -->
+    <line x1="256" y1="242" x2="256" y2="336" stroke="#fff8d6" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+  </g>
+</svg>
