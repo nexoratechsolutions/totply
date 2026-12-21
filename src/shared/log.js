@@ -12,7 +12,12 @@ function safeContext(context) {
   for (const key of ['type', 'code', 'frameId', 'url', 'scope']) {
     const value = context[key];
     if (value == null) continue;
-    if (typeof value === 'string') safe[key] = value.slice(0, 200);
+    if (typeof value === 'string') {
+      if (key === 'url') {
+        // Keep origin and path only so query tokens or fragments never reach the diagnostic log.
+        try { const parsed = new URL(value); safe.url = `${parsed.origin}${parsed.pathname}`.slice(0, 200); } catch { safe.url = value.slice(0, 200); }
+      } else safe[key] = value.slice(0, 200);
+    }
     else if (typeof value === 'number' || typeof value === 'boolean') safe[key] = value;
   }
   return Object.keys(safe).length ? safe : null;

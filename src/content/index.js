@@ -18,7 +18,7 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
   let running = false;
   let stopped = false;
   let generation = -1;
-  let settings = { theme: 'system', notifications: false, hasVault: false, lockType: 'password', autofill: 'ask' };
+  let settings = { theme: 'system', hasVault: false, lockType: 'password', autofill: 'ask' };
   let target = null;
   let fill = null;
   let scanSeq = 0;
@@ -40,6 +40,7 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
   let recentlyVisible = new WeakMap();
   let fillApprovedUntil = 0;
   let pageOwnedSubmit = false;
+  let pillReopen = null;
 
   const binding = { documentId: '', tabId: 0, site: siteFromUrl(location.href)?.site ?? '', origin: location.origin, path: location.pathname + location.search };
   const overlay = new TotplyOverlay({
@@ -51,7 +52,10 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
     onReview: openReview,
     onOpen: openExtension,
     onFill: () => confirmFill(),
+    onPillClick: () => pillReopen?.(),
   });
+  const setPill = (text, hint, reopen) => { pillReopen = reopen ?? null; overlay.showPill({ text, hint }); };
+  const clearPill = () => { pillReopen = null; overlay.hidePill(); };
   const hasField = (message) => typeof message === 'string' && message.length > 0 && message.length < 1000;
   const requestCode = () => send({ type: 'fill.code', fillId: fill.id, accountId: fill.selectedId, automatic: fill.auto, documentId: binding.documentId, tabId: binding.tabId, site: binding.site, origin: binding.origin });
 
@@ -62,11 +66,10 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
     if (!data) return;
     if (data.settings) {
       const preferencesChanged = settings.autofill !== data.settings.autofill;
-      settings = { ...settings, theme: data.settings.theme, autofill: data.settings.autofill, lockType: data.lockType, notifications: data.notifications };
+      settings = { ...settings, theme: data.settings.theme, autofill: data.settings.autofill, lockType: data.lockType };
       setTheme(settings.theme);
       if (preferencesChanged && fill?.auto && data.settings.autofill !== 'trusted') { invalidateFill(); overlay.close(); }
     }
-    if (typeof data.notifications === 'boolean') settings.notifications = data.notifications;
     if (typeof data.hasVault === 'boolean') settings.hasVault = data.hasVault;
     if (typeof data.lockType === 'string') settings.lockType = data.lockType;
   }
@@ -95,6 +98,7 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
   function stop(reason) {
     if (reason) { settings.autofill = 'off'; }
     running = false;
+    clearPill();
     clearPageState();
     observer?.disconnect();
     observer = null;
@@ -112,6 +116,7 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
     clearInterval(codeTimer);
     codeTimer = null;
     isTyping = false;
+    clearPill();
   }
 
   function invalidateFill() {
@@ -120,6 +125,7 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
     target = null;
     fillApprovedUntil = 0;
     clearInterval(codeTimer); codeTimer = null;
+    clearPill();
   }
 
   function setFilledView(digits, split) {
@@ -177,6 +183,7 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
   }
 
   async function openReview(draft) {
+    clearPill();
     const result = await send({ type: 'totply.open', view: 'review', draftId: draft.draftId });
     if (!result?.ok) throw result?.error ?? new Error('Open TOTPly to review this setup.');
     dismissedSetup.add(draft.draftId);
@@ -194,10 +201,15 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
     if (!response?.ok || !running || site !== currentSite()) return;
     const data = response.data;
     if (data.mode === 'locked') {
-      if (!fill && overlay.view !== 'fill' && overlay.view !== 'locked') overlay.render('locked', { hasVault: data.hasVault, lockType: data.lockType, autofill: true });
+      setPill('Vault locked', 'Verification field detected', () => overlay.render('locked', { hasVault: data.hasVault, lockType: data.lockType, autofill: true }));
       return;
     }
-    if (data.autofill === 'off' || !Array.isArray(data.accounts) || !data.fillId) return;
+    if (data.autofill === 'off') { clearPill(); return; }
+    if (!Array.isArray(data.accounts) || !data.fillId) return;
+    if (!data.accounts.length) {
+      setPill('Verification field detected', 'No linked account', () => openExtension());
+      return;
+    }
     const fresh = findOtpTargets(document, inspectPage()) ?? (found.kind === 'split' ? findSplitWithoutMaxLength(document, inspectPage()) : null);
     if (!fresh || !fresh.inputs.every((input) => input.isConnected && document.contains(input))) return;
     target = fresh;
@@ -206,8 +218,8 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
       accounts: data.accounts, selectedId: data.accounts.length === 1 ? data.accounts[0].id : null,
       split: fresh.kind === 'split', previousValues: fresh.inputs.map((input) => input.value), lastCode: null,
     };
+    setPill(fill.accounts.length === 1 ? '1 matching account' : `${fill.accounts.length} matching accounts`, 'Verification field detected', () => { if (fill) renderFill(); });
     if (fill.auto) await performAuto();
-    else showFillPrompt();
   }
 
   function renderFill(options = {}) {
@@ -220,7 +232,6 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
   function showFillPrompt(reacquire = false) {
     if (!fill || overlay.active && overlay.view === 'fill') return;
     renderFill();
-    if (settings.notifications) ext.runtime.sendMessage({ type: 'totply.preview', title: 'Verification field detected', message: 'Open your authenticator in the TOTPly prompt to fill a matching code.' }).catch(() => {});
   }
 
   async function selectAccount(accountId) {
@@ -421,6 +432,7 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
   }
 
   async function dismissOverlay(view) {
+    clearPill();
     clearInterval(codeTimer); codeTimer = null;
     if (view === 'fill' && fill) { dismissedFill = fill.site; invalidateFill(); }
     if (view === 'setup' && overlay.state?.draft) {
@@ -431,8 +443,13 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
   }
 
   function prepareDraftCopy(result) {
-    if (result.data.existing) overlay.render('existing', { account: result.data.existing });
-    else if (result.data.draft && !dismissedSetup.has(result.data.draft.draftId) && overlay.view !== 'fill') overlay.render('setup', { draft: result.data.draft });
+    if (result.data.existing) {
+      const account = result.data.existing;
+      setPill('Account already saved', account.issuer, () => overlay.render('existing', { account }));
+    } else if (result.data.draft && !dismissedSetup.has(result.data.draft.draftId) && overlay.view !== 'fill') {
+      const draft = result.data.draft;
+      setPill('Setup detected', draft.issuer, () => overlay.render('setup', { draft }));
+    }
   }
 
   async function submitCandidate(uri, source) {
@@ -446,14 +463,13 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
       if (retry?.ok) prepareDraftCopy(retry);
       return;
     }
-    if (response.data.mode === 'locked') { overlay.render('locked', { hasVault: true, lockType: settings.lockType, autofill: false }); return; }
+    if (response.data.mode === 'locked') { setPill('Vault locked', 'Setup detected', () => overlay.render('locked', { hasVault: true, lockType: settings.lockType, autofill: false })); return; }
     if (response.data.mode === 'off') return;
     prepareDraftCopy(response);
   }
 
   async function detectManual(context) {
     if (!running || fillBusy || scanBusy || document.hidden || overlay.view === 'fill') return;
-    if (!settings.notifications) return;
     const manual = extractManualSecret(document, context);
     if (!manual || seenSecrets.has(manual.value)) return;
     // Hidden scratch fields are excluded. Only the explicit manual setup input is read and offered on user approval.
@@ -465,7 +481,6 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
   async function detectWebQr(context) {
     if (!running || fillBusy || scanBusy || document.hidden || overlay.view === 'fill') return;
     if (overlay.active && ['setup', 'review', 'existing'].includes(overlay.view)) return;
-    if (!settings.notifications) return;
     const images = [...document.images].filter((image) => {
       if (!isVisible(image)) return false;
       const rect = image.getBoundingClientRect();
@@ -558,6 +573,7 @@ import { decodeQrPixels, localQrFromFile, validateOtpUri } from './qr.js';
     if (location.href === lastHref) return;
     lastHref = location.href;
     clearPageState();
+    clearPill();
     overlay.close();
     dismissedFill = '';
     if (running) setTimeout(() => { if (running) { userActive(); scan({ setup: true, fill: true }).catch(() => {}); } }, 280);

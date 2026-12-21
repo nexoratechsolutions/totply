@@ -44,7 +44,17 @@ export function AccountDialog({ mode, account, draftId, onClose, onSaved }) {
       setReviewDraft(data);
       setForm({ ...blank, issuer: data.draft.issuer, accountName: data.draft.accountName, site: data.draft.site });
       setReviewDraft(data);
+      if (!data.draft.site) import('./api.js').then(({ command }) => command('site.current')).then((site) => { if (alive && site) setForm((old) => old.site ? old : { ...old, site }); }).catch(() => {});
     }).catch((problem) => { if (alive) { setError(problem.message); setPhase('blocked'); } });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    if (mode !== 'add') return undefined;
+    let alive = true;
+    import('./api.js').then(({ command }) => command('site.current')).then((site) => {
+      if (alive && site) setForm((old) => old.site ? old : { ...old, site });
+    }).catch(() => {});
     return () => { alive = false; };
   }, []);
 

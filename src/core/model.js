@@ -10,7 +10,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   theme: 'system',
   detection: false,
   autofill: 'ask',
-  notifications: true,
   fillDelayMs: 700,
 });
 export const MAX_ACCOUNTS = 400;
@@ -125,7 +124,7 @@ export function normalizeSettings(input = {}) {
   if (THEMES.includes(input.theme)) settings.theme = input.theme;
   if (FILL_MODES.includes(input.autofill)) settings.autofill = input.autofill;
   if ([0, 400, 700, 1000].includes(input.fillDelayMs)) settings.fillDelayMs = input.fillDelayMs;
-  for (const key of ['detection', 'notifications']) if (typeof input[key] === 'boolean') settings[key] = input[key];
+  if (typeof input.detection === 'boolean') settings.detection = input.detection;
   return settings;
 }
 

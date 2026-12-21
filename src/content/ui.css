@@ -20,6 +20,7 @@
   z-index: 2147483646;
   box-sizing: border-box;
   color-scheme: light;
+  pointer-events: none;
 }
 :host([data-theme="dark"]) {
   --tp-surface: #212c2a;
@@ -56,6 +57,7 @@ button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--tp-accent); outline-offset: 3px; }
 .card {
+  pointer-events: auto;
   background: var(--tp-surface);
   border: 1px solid var(--tp-line);
   border-radius: 18px;
@@ -109,3 +111,12 @@ p { margin: 0; color: var(--tp-muted); line-height: 1.55; font-size: 12px; overf
   :host { right: 16px; bottom: 16px; }
   h2 { font-size: 18px; }
 }
+
+.pill-wrap { display: flex; justify-content: flex-end; }
+.pill { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 8px 13px; border: 1px solid var(--tp-line); border-radius: 999px; background: var(--tp-surface); color: var(--tp-ink); box-shadow: var(--tp-shadow); font: 650 12px/1.2 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif; cursor: pointer; animation: enter .18s ease-out; }
+.pill:hover { border-color: var(--tp-muted); }
+.pill-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tp-accent); flex: 0 0 auto; }
+.pill-text { white-space: nowrap; }
+.pill-hint { color: var(--tp-muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill-hint::before { content: '·'; margin-right: 6px; }
+@media (max-width: 440px) { .pill-hint { display: none; } }

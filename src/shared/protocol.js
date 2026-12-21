@@ -1,26 +1,15 @@
 export const ALL_SITES_ORIGINS = Object.freeze(['https://*/*', 'http://*/*']);
 export const LOCK_ALARM = 'totply-lock-check';
 
-export const EVENTS = Object.freeze({
-  SETUP_DETECTED: 'Authenticator setup detected',
-  ACCOUNT_SAVED: 'Account saved',
-  FIELD_DETECTED: 'Verification field detected',
-  ACCOUNT_MATCHED: 'Matching authenticator found',
-  MULTIPLE_ACCOUNTS: 'Choose an authenticator',
-  CODE_FILLED: 'Code filled - nothing was submitted',
-  UNLOCKED: 'Vault unlocked',
-  LOCKED: 'Vault locked',
-});
-
 export const CONTENT_MESSAGES = new Set([
   'totply.hello', 'fill.detect', 'fill.choose', 'fill.code', 'fill.cancel', 'fill.result',
-  'setup.candidate', 'setup.dismiss', 'totply.resume', 'totply.bye', 'totply.open', 'totply.preview', 'totply.permission', 'vault.unlock',
+  'setup.candidate', 'setup.dismiss', 'totply.resume', 'totply.bye', 'totply.open', 'totply.permission', 'vault.unlock',
 ]);
 
 export const UI_MESSAGES = new Set([
   'app.snapshot', 'vault.create', 'vault.unlock', 'vault.lock', 'vault.touch', 'vault.changePasscode',
   'vault.peekPin', 'account.save', 'account.delete', 'account.favorite', 'settings.update',
-  'trusted.add', 'trusted.remove', 'backup.export', 'backup.import', 'backup.preview', 'draft.get', 'draft.discard-all', 'fill.active',
+  'trusted.add', 'trusted.remove', 'backup.export', 'backup.import', 'backup.preview', 'draft.get', 'draft.discard-all', 'fill.active', 'site.current',
 ]);
 
 /** Extension pages can live in a tab (options, popup opened as a review tab). Firefox toolbar popups report frameId null. */

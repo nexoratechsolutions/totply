@@ -10,12 +10,13 @@ const out = join(root, 'dist');
 const src = (...parts) => join(root, 'src', ...parts);
 
 const geckoId = 'totply@nexoratech.solutions';
-const permissions = ['storage', 'alarms', 'notifications'];
+const permissions = ['storage', 'alarms'];
 const optionalHostPermissions = ['https://*/*', 'http://*/*'];
 const icons = { 16: 'icons/16.png', 32: 'icons/32.png', 48: 'icons/48.png', 128: 'icons/128.png' };
 const manifestCommon = {
   name: 'TOTPly',
   short_name: 'TOTPly',
+  homepage_url: 'https://nexoratechsolutions.github.io/totply/',
   description: 'Your smart TOTP authenticator. Encrypted codes, setup detection and autofill - locally in your browser.',
   version: JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version,
   icons,
@@ -31,12 +32,13 @@ const chromeManifest = {
   manifest_version: 3, ...manifestCommon,
   permissions: [...permissions, 'scripting'],
   optional_host_permissions: optionalHostPermissions,
-  background: { service_worker: 'background.js' },
+  background: { service_worker: 'background.js', type: 'module' },
   minimum_chrome_version: '116',
   content_security_policy: { extension_pages: "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" },
 };
 const firefoxManifest = {
   manifest_version: 3, ...manifestCommon,
+  developer: { name: 'Nexoratech Solutions', url: 'https://github.com/nexoratechsolutions/totply' },
   browser_specific_settings: {
     gecko: { id: geckoId, strict_min_version: '140.0', data_collection_permissions: { required: ['none'] } },
     gecko_android: { strict_min_version: '142.0' },
@@ -50,12 +52,11 @@ const firefoxManifest = {
 const bundles = [
   { entry: src('background/index.js'), outfile: 'background.js', format: 'esm', target: 'firefox140' },
   { entry: src('content/index.js'), outfile: 'content.js', format: 'iife', target: 'firefox140' },
-  { entry: src('frame/index.js'), outfile: 'frame.js', format: 'iife', target: 'firefox140' },
   { entry: src('popup/main.jsx'), outfile: 'popup.js', format: 'iife', target: 'firefox140' },
   { entry: src('options/main.jsx'), outfile: 'options.js', format: 'iife', target: 'firefox140' },
 ];
 const assets = ['icons', 'styles', 'fonts'];
-const html = ['popup.html', 'options.html', 'frame.html'];
+const html = ['popup.html', 'options.html'];
 const common = { minify: true, target: 'browser', define: { 'process.env.NODE_ENV': '"production"' } };
 
 export async function buildAll({ only = null } = {}) {

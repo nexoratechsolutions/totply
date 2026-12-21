@@ -1,5 +1,5 @@
 import { api } from '../shared/browser.js';
-import { ALL_SITES_ORIGINS, CONTENT_MESSAGES, EVENTS, UI_MESSAGES, errorEnvelope, isExtensionPageSender } from '../shared/protocol.js';
+import { ALL_SITES_ORIGINS, CONTENT_MESSAGES, UI_MESSAGES, errorEnvelope, isExtensionPageSender } from '../shared/protocol.js';
 import { logError } from '../shared/log.js';
 import { VaultError } from '../crypto/webcrypto.js';
 import { decryptBackup, encryptBackup } from '../crypto/backup.js';
@@ -16,10 +16,9 @@ import { VaultSession } from './vault.js';
  */
 const session = new VaultSession({
   sessionArea: api.storage.session,
-  onAutoLock: () => notify(`locked-${crypto.randomUUID()}`, EVENTS.LOCKED, 'Vault locked after inactivity.', true),
 });
 const prefs = {
-  data: { lockType: 'password', notifications: true, detection: false, autofill: 'ask', setupPending: 0 },
+  data: { lockType: 'password', detection: false, autofill: 'ask', setupPending: 0 },
   async load() {
     try {
       const saved = (await api.storage.local.get('totply.prefs'))['totply.prefs'];
@@ -67,14 +66,9 @@ function locationOf(url) {
 async function updateBadge() {
   try {
     await api.action.setBadgeBackgroundColor({ color: '#94643A' });
-    await api.action.setBadgeText({ text: prefs.data.notifications && session.record && !session.isUnlocked() && prefs.data.setupPending > 0 ? String(Math.min(9, prefs.data.setupPending)) : '' });
+    await api.action.setBadgeText({ text: session.record && !session.isUnlocked() && prefs.data.setupPending > 0 ? String(Math.min(9, prefs.data.setupPending)) : '' });
     await api.action.setTitle({ title: 'TOTPly - your smart TOTP authenticator' });
   } catch { /* Badge is an optional enhancement. */ }
-}
-
-async function notify(id, title, message, required = false) {
-  if (!required && !prefs.data.notifications) return;
-  try { await api.notifications?.create(id, { type: 'basic', iconUrl: api.runtime.getURL('icons/128.png'), title, message }); } catch { /* Notifications are best-effort. */ }
 }
 
 async function ensureScripts() {
@@ -106,7 +100,7 @@ async function publish() {
   for (const doc of documents.values()) {
     try { await api.tabs.sendMessage(doc.tabId, { type: 'bg.keys', snapshot: { ...snap, generation: session.generation } }); } catch { /* Closed or navigated tab. */ }
   }
-  if (snap.unlocked) await prefs.save({ lockType: session.lockMeta.type, detection: snap.settings.detection, autofill: snap.settings.autofill, notifications: snap.settings.notifications });
+  if (snap.unlocked) await prefs.save({ lockType: session.lockMeta.type, detection: snap.settings.detection, autofill: snap.settings.autofill });
   await updateBadge();
 }
 
@@ -161,7 +155,7 @@ async function handlePage(message, sender) {
     if (!prefs.data.detection) return { mode: 'off' };
     if (!documents.has(docKey(sender))) documents.set(docKey(sender), { tabId: sender.tab.id, documentId: sender.documentId ?? '', site: siteFromUrl(sender.url).site, hostname: new URL(sender.url).hostname, origin: new URL(sender.url).origin, path: locationOf(sender.url), offerId: crypto.randomUUID() });
     const snap = await snapshot();
-    return { mode: snap.unlocked ? 'detect' : 'locked', hasVault: Boolean(session.record), lockType: session.lockMeta.type, notifications: prefs.data.notifications, documentId: sender.documentId ?? '', tabId: sender.tab.id, settings: snap.settings };
+    return { mode: snap.unlocked ? 'detect' : 'locked', hasVault: Boolean(session.record), lockType: session.lockMeta.type, documentId: sender.documentId ?? '', tabId: sender.tab.id, settings: snap.settings };
   }
   const binding = requireBinding(sender);
   if (!(await api.permissions.contains({ origins: [sender.url] }))) return { mode: 'off' };
@@ -182,10 +176,6 @@ async function handlePage(message, sender) {
       if (!draft || draft.site !== binding.site) throw new VaultError('EXPIRED', 'That setup offer expired.');
       await api.tabs.create({ url: api.runtime.getURL(`popup.html?review=${encodeURIComponent(draft.draftId)}`) });
     } else throw new VaultError('UNAVAILABLE', 'Unsupported request.');
-    return {};
-  }
-  if (message.type === 'totply.preview') {
-    await notify(`preview-${crypto.randomUUID()}`, EVENTS.SETUP_DETECTED, 'Would you like to save this account? Open TOTPly to review and save.');
     return {};
   }
   if (isLocked()) {
@@ -233,7 +223,6 @@ async function handlePage(message, sender) {
       return code;
     }
     case 'fill.result': {
-      if (message.filled) await notify(`filled-${crypto.randomUUID()}`, EVENTS.CODE_FILLED, `${binding.hostname} • Nothing was submitted.`);
       return {};
     }
     case 'setup.candidate': {
@@ -248,8 +237,6 @@ async function handlePage(message, sender) {
       const offer = pending.find((item) => matches(item));
       if (offer && !offer.notified) {
         offer.notified = true;
-        // The draft notification is security-relevant to the user's explicit setup.
-        await notify(`setup-${offer.draftId}`, EVENTS.SETUP_DETECTED, 'Would you like to save this account? Open TOTPly to review and save.');
       }
       return { existing: null, draft: offer ? publicDraft(offer) : publicDraft(stored) };
     }
@@ -272,6 +259,12 @@ async function isTrusted(offer) {
 async function handleUi(message) {
   switch (message.type) {
     case 'app.snapshot': return await snapshot();
+    case 'site.current': {
+      try {
+        const [tab] = await api.tabs.query({ active: true, lastFocusedWindow: true });
+        return tab?.url ? siteFromUrl(tab.url)?.site ?? '' : '';
+      } catch { return ''; }
+    }
     case 'vault.create': {
       if (message.settings?.detection) throw new VaultError('INVALID_FORMAT', 'Enable website detection after creating your vault.');
       const state = await session.create(message.passcode, { type: message.lockType, settings: { ...message.settings, detection: false, autofill: 'ask' } });
@@ -287,7 +280,6 @@ async function handleUi(message) {
       await authGuard.passed();
       if (session.generation !== generation) {
         await publish();
-        await notify(`unlocked-${crypto.randomUUID()}`, EVENTS.UNLOCKED, 'Your vault is unlocked. Codes stay in this browser.');
       }
       return state;
     }
@@ -296,7 +288,6 @@ async function handleUi(message) {
       await session.lock({ manual: true });
       prefs.data.lockType = lockType;
       offers.clear();
-      await notify(`locked-${crypto.randomUUID()}`, EVENTS.LOCKED, 'Your vault is locked. Codes and secrets are protected.', true);
       await publish();
       return await snapshot();
     }
@@ -347,7 +338,6 @@ async function handleUi(message) {
       }
       await session.touch(Date.now());
       await publish();
-      await notify(`saved-${crypto.randomUUID()}`, EVENTS.ACCOUNT_SAVED, `${String(message.account.issuer).slice(0, 80)} is encrypted in your local vault.`);
       return result;
     }
     case 'account.delete': {
@@ -416,12 +406,11 @@ async function handleUi(message) {
     }
     case 'fill.active': {
       if (isLocked()) throw new VaultError('LOCKED', 'Unlock TOTPly to fill a code.');
-      const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+      const [tab] = await api.tabs.query({ active: true, lastFocusedWindow: true });
       const site = tab?.url ? siteFromUrl(tab.url)?.site : null;
       const account = session.payload.accounts.find((item) => item.id === message.accountId && item.site === site);
       if (!tab?.id || !account || !(await api.permissions.contains({ origins: [tab.url] }))) throw new VaultError('UNAVAILABLE', 'This account is not linked to the current website.');
       const response = await api.tabs.sendMessage(tab.id, { type: 'popup.fill', accountId: account.id });
-      if (response?.formSubmitted) await notify(`filled-${crypto.randomUUID()}`, EVENTS.CODE_FILLED, `${site} • Nothing was submitted by TOTPly.`, false);
       if (!response?.ok) throw new VaultError('UNAVAILABLE', 'No verification field was found. Open the login or verification step and try again.');
       return true;
     }
@@ -537,7 +526,6 @@ api.permissions.onRemoved.addListener(async () => {
 api.permissions.onAdded?.addListener(() => { if (prefs.data.detection) injectExistingTabs().catch(() => {}); });
 api.runtime.onInstalled.addListener(async () => { await prefs.load(); await updateBadge(); await ensureScripts(); });
 api.runtime.onStartup.addListener(() => { session.resetWipe(); });
-api.notifications.onClicked.addListener(() => { api.runtime.openOptionsPage().catch(() => {}); });
 api.runtime.onSuspend.addListener(() => { offers.clear(); session.resetWipe(); });
 api.commands?.onCommand.addListener(async (command) => {
   try {
@@ -549,13 +537,12 @@ api.commands?.onCommand.addListener(async (command) => {
         await publish();
       }
     } else if (command === 'quick-fill') {
-      const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+      const [tab] = await api.tabs.query({ active: true, lastFocusedWindow: true });
       if (!tab?.id || !isSecurePage(tab.url)) return;
       const site = siteFromUrl(tab.url)?.site;
       const matches = session.state().accounts?.filter((account) => account.site === site) ?? [];
       if (isLocked() || matches.length !== 1 || prefs.data.autofill !== 'trusted' || !session.payload.trustedSites.includes(site)) return;
       const result = await api.tabs.sendMessage(tab.id, { type: 'popup.fill', accountId: matches[0].id });
-      if (result?.ok && !result.formSubmitted) await notify(`filled-${crypto.randomUUID()}`, EVENTS.CODE_FILLED, `${site} • Nothing was submitted.`);
     } else if (command === '_execute_action') await api.action.openPopup?.();
   } catch { /* Shortcuts are best effort and never alter credentials on failure. */ }
 });

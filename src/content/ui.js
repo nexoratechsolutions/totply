@@ -9,7 +9,7 @@ const ICONS = {
 
 /** A closed shadow root keeps the page and TOTPly isolated in both DOM and CSS. */
 export class TotplyOverlay {
-  constructor({ theme = 'system', onDismiss, onTouch, onEnterPin, onAccountSelect, onReview, onOpen, onFill, onSessionLost }) {
+  constructor({ theme = 'system', onDismiss, onTouch, onEnterPin, onAccountSelect, onReview, onOpen, onFill, onPillClick }) {
     this.host = document.createElement('div');
     this.host.id = 'totply-code-card';
     this.host.dataset.theme = theme === 'dark' || theme === 'light' ? theme : 'system';
@@ -17,11 +17,12 @@ export class TotplyOverlay {
     const style = document.createElement('style');
     style.textContent = styles;
     this.mount = document.createElement('div');
-    this.mount.setAttribute('role', 'region');
-    this.mount.setAttribute('aria-label', 'TOTPly - your smart authenticator');
-    this.root.append(style, this.mount);
-    this.callbacks = { onDismiss, onTouch, onEnterPin, onAccountSelect, onReview, onOpen, onFill, onSessionLost };
+    this.pillWrap = document.createElement('div');
+    this.pillWrap.className = 'pill-wrap';
+    this.root.append(style, this.mount, this.pillWrap);
+    this.callbacks = { onDismiss, onTouch, onEnterPin, onAccountSelect, onReview, onOpen, onFill, onPillClick };
     this.state = null;
+    this.pillState = null;
     this.closed = false;
     this.mount.addEventListener('click', (event) => {
       const button = event.target.closest('button[data-action]');
@@ -53,6 +54,46 @@ export class TotplyOverlay {
     if (!this.host.isConnected) document.documentElement.append(this.host);
   }
 
+  renderPill() {
+    if (!this.pillState) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pill';
+    button.setAttribute('aria-label', `TOTPly detected: ${this.pillState.text}`);
+    const dot = document.createElement('span');
+    dot.className = 'pill-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.className = 'pill-text';
+    label.textContent = this.pillState.text;
+    button.append(dot, label);
+    if (this.pillState.hint) {
+      const hint = document.createElement('span');
+      hint.className = 'pill-hint';
+      hint.textContent = this.pillState.hint;
+      button.append(hint);
+    }
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      this.callbacks.onTouch?.();
+      this.callbacks.onPillClick?.();
+    });
+    this.pillWrap.replaceChildren(button);
+  }
+
+  showPill({ text, hint = '' } = {}) {
+    if (this.closed || !text) return;
+    this.pillState = { text, hint };
+    if (!this.active) { this.renderPill(); this.open(); }
+  }
+
+  hidePill() {
+    this.pillState = null;
+    this.pillWrap.replaceChildren();
+    if (!this.active) this.host.remove();
+  }
+
   updateTheme(theme) { this.host.dataset.theme = theme === 'dark' || theme === 'light' ? theme : 'system'; }
 
   dismiss() {
@@ -68,10 +109,10 @@ export class TotplyOverlay {
     this.onChange = null;
     this.onSubmit = null;
     this.mount.replaceChildren();
-    this.host.remove();
+    if (this.pillState) { this.renderPill(); this.open(); } else this.host.remove();
   }
 
-  destroy() { this.closed = true; this.state = null; this.host.remove(); }
+  destroy() { this.closed = true; this.state = null; this.pillState = null; this.host.remove(); }
 
   // Deliberately uses DOM textContent only: issuer/account names are untrusted text, never markup.
   render(view, options = {}) {
@@ -113,7 +154,10 @@ export class TotplyOverlay {
     }
     const wrapper = document.createElement('section');
     wrapper.className = 'card';
+    wrapper.setAttribute('role', 'region');
+    wrapper.setAttribute('aria-label', 'TOTPly - your smart authenticator');
     wrapper.innerHTML = `<div aria-live="polite">${top}<div class="body">${body}</div></div>`;
+    this.pillWrap.replaceChildren();
     this.mount.replaceChildren(wrapper);
     if (view === 'fill' && options.code && !options.busy) {
       const node = wrapper.querySelector('[data-tp-code]');

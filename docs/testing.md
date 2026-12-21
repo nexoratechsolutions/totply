@@ -2,9 +2,9 @@
 
 ## Verified locally for 0.2.0
 
-- `bun test tests/unit/core.test.js`: **26 passing tests, 343 assertions**. Covers Base32 RFC vectors and invalid input, RFC 6238 SHA-1/SHA-256/SHA-512 eight-digit vectors across six timestamps, RFC 4226 HOTP vectors, six/eight digits and non-default periods, otpauth validation, canonical domain equality and decoys, PBKDF2 standard vector, AES-GCM round trips and wrong-key/tamper cases, KDF bounds, encrypted backup integrity and restore normalization/deduplication.
+- `bun test tests/unit/core.test.js`: **28 passing tests, 351 assertions**. Covers Base32 RFC vectors and invalid input, RFC 6238 SHA-1/SHA-256/SHA-512 eight-digit vectors across six timestamps, RFC 4226 HOTP vectors, six/eight digits and non-default periods, otpauth validation, canonical domain equality and decoys, PBKDF2 standard vector, AES-GCM round trips and wrong-key/tamper cases, KDF bounds, encrypted backup integrity and restore normalization/deduplication.
 - `bun scripts/build.mjs`: successfully generates both `dist/chrome` and `dist/firefox` bundles and manifests. Bundle sizes are printed at build time.
-- `web-ext lint --source-dir dist/firefox`: completed with **0 errors, 0 notices and 5 unsafe-innerHTML warnings**. Warnings include React's internal DOM assignments and the overlay's escaped construction. They are not proof of absence of injection issues; review them before store submission.
+- `web-ext lint --source-dir dist/firefox`: completed with **0 errors and 5 unsafe-innerHTML warnings**. Warnings include React's internal DOM assignments and the overlay's escaped construction. They are not proof of absence of injection issues; review them before store submission.
 - Dependencies are pinned by `bun.lock`; build output, temporary profiles and test artifacts are ignored by Git.
 
 ## Real-browser harnesses - Chrome and Firefox passing
@@ -28,7 +28,7 @@ bun run demo:site                 # http://localhost:4173
 node scripts/serve-demo-site.mjs --port 4200
 ```
 
-Routes: `/` home, `/signup` account + authenticator enrollment (QR and manual key), `/login` password step, `/verify` single code field, `/verify/split` six code boxes, `/trusted` trusted-autofill check, `/safety` fields TOTPly must not fill, `/help` step-by-step guide. The server logs each request, the verification code it received (accepted/rejected) and any fields posted from the safety page, with setup secrets redacted in request URLs. Demo account: `alex@example.test`, TOTP secret shown on `/signup` and `/help`.
+Routes: `/` home, `/signup` account + authenticator enrollment (QR and manual key), `/login` password step, `/verify` single code field, `/verify/split` six code boxes, `/settings` account settings fields (password, account PIN, email code, recovery code, search). The server logs each request, the verification code it received (accepted/rejected) and any fields posted from the settings page, with setup secrets redacted in request URLs. Demo account and TOTP secret are printed in the server console on startup.
 
 To run core tests without a browser:
 

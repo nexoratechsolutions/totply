@@ -38,7 +38,7 @@ bun run test:firefox   # Selenium Firefox smoke scenario
 | [src/core](../src/core) | RFC 4648 Base32, RFC 6238 OTP, otpauth parser/builder, public-suffix domain normalization, validation and normalization |
 | [src/crypto](../src/crypto) | Web Crypto PBKDF2, AES-GCM vault sealing/unlocking, encrypted backup envelopes |
 | [src/storage](../src/storage) | IndexedDB ciphertext store only |
-| [src/background](../src/background) | Serialized vault state machine, operation allowlists, permissions, policy, fill offers, alarms and notifications |
+| [src/background](../src/background) | Serialized vault state machine, operation allowlists, permissions, policy, fill offers and alarms |
 | [src/content](../src/content) | Heuristic field/setup detection, QR decoding, isolated approval overlay and native-setter autofill |
 | [src/popup](../src/popup), [src/options](../src/options), [src/ui](../src/ui) | React interface, onboarding, account manager, settings, storage/import/export UX |
 | [src/shared](../src/shared) | Browser API selection and command/event names |
@@ -51,7 +51,7 @@ bun run test:firefox   # Selenium Firefox smoke scenario
 
 ## Security decisions that matter
 
-- **Least privilege at install:** only `storage`, `alarms`, `notifications`, and `scripting` are required. Broad host patterns are optional; enabling detection requests them and disabling it removes them. Dynamic script registration is session-scoped and top-level only.
+- **Least privilege at install:** only `storage`, `alarms`, and `scripting` are required. Broad host patterns are optional; enabling detection requests them and disabling it removes them. Dynamic script registration is session-scoped and top-level only.
 - **Secrets never go to content scripts.** Pages supply untrusted candidate strings; the authenticated background parses, encrypts and stores them. Code generation stays in the extension background. A page receives only the short-lived code for its own matching account, and offers are bound to one tab, document, origin, site and route.
 - **No automated form submission or password scraping.** Hidden/disabled/read-only fields, search, email, username, password and generic fields are excluded. The extension doesn’t read arbitrary text into a vault and uses a closed shadow root to isolate its prompts.
 - **Session semantics:** unlocked key material is retained in memory and a browser-managed, non-persistent session store so operations survive Chromium service-worker suspension. It is not written into IndexedDB or local storage and isn’t accessible to ordinary pages. Browsers may suspend idle-lock alarms during sleep, so inactivity locking is not a defense against a compromised host.

@@ -100,19 +100,37 @@ async function overlayInfo() {
   return driver.executeScript(`
     const host = document.getElementById('totply-code-card');
     const root = host && host.shadowRoot;
-    if (!root) return null;
+    const card = root && root.querySelector('.card');
+    if (!card) return null;
     return {
-      text: root.textContent || '',
-      buttons: [...root.querySelectorAll('button')].map((button) => button.textContent.trim()),
-      codes: [...root.querySelectorAll('[data-tp-code]')].map((node) => node.textContent.trim()),
-      selects: [...root.querySelectorAll('select option')].map((option) => ({ value: option.value, text: option.textContent.trim() })),
+      text: card.textContent || '',
+      buttons: [...card.querySelectorAll('button')].map((button) => button.textContent.trim()),
+      codes: [...card.querySelectorAll('[data-tp-code]')].map((node) => node.textContent.trim()),
+      selects: [...card.querySelectorAll('select option')].map((option) => ({ value: option.value, text: option.textContent.trim() })),
     };
+  `);
+}
+async function pillInfo() {
+  return driver.executeScript(`
+    const root = document.getElementById('totply-code-card')?.shadowRoot;
+    const pill = root && root.querySelector('.pill');
+    return pill ? pill.textContent.trim() : null;
+  `);
+}
+async function clickPill() {
+  return driver.executeScript(`
+    const pill = document.getElementById('totply-code-card')?.shadowRoot?.querySelector('.pill');
+    if (!pill) return false;
+    pill.click();
+    return true;
   `);
 }
 async function waitOverlay(fragment, timeout = 12000) {
   return waitFor(async () => {
     const info = await overlayInfo();
-    return info && info.text.includes(fragment) ? info : null;
+    if (info && info.text.includes(fragment)) return info;
+    if (!info) await clickPill();
+    return null;
   }, timeout);
 }
 async function clickOverlayButton(label) {
@@ -294,7 +312,7 @@ if (driver && uuid) {
   });
 
   await test('setup QR detection, review tab save, and duplicate detection work on Firefox', async () => {
-    await command('settings.update', { settings: { detection: true, autofill: 'ask', notifications: true, theme: 'light', autoLockMs: 300000 } });
+    await command('settings.update', { settings: { detection: true, autofill: 'ask', theme: 'light', autoLockMs: 300000 } });
     await pageWith(`${base}/setup?issuer=Meridian&account=alex@example.test`);
     const offer = await waitOverlay('Add this account to TOTPly?');
     check(offer.text.includes('Meridian') && offer.text.includes('alex@example.test'), 'Setup offer missing detected identity');
@@ -347,7 +365,7 @@ if (driver && uuid) {
   await test('unsafe fields stay untouched and split boxes fill without submitting', async () => {
     await driver.get(`${base}/login-password`);
     await sleep(900);
-    check(!(await overlayInfo()), 'Prompt incorrectly shown for password field');
+    check(!(await overlayInfo()) && !(await pillInfo()), 'Prompt incorrectly shown for password field');
     await driver.get(`${base}/login-split`);
     await waitOverlay('Use your saved authenticator?');
     await clickOverlayButton('Fill code');

@@ -41,7 +41,7 @@ TOTPly is a local-first two-factor authenticator for **Chrome/Chromium** and **F
 ## Privacy and permissions
 
 - **Local vault.** Passcodes and plaintext accounts are never written to persistent extension storage. Your unlocked key lives only in browser memory/session storage until TOTPly locks or the browser restarts.
-- **Optional website access.** Installation asks only for local storage, lock alarms, notifications and scripting. Broad website access is optional and requested only when you turn on **Detection & autofill** in settings. Disabling it removes the permission.
+- **Optional website access.** Installation asks only for local storage, lock alarms and scripting. Broad website access is optional and requested only when you turn on **Detection & autofill** in settings. Disabling it removes the permission.
 - **No telemetry.** The extension contains no analytics, advertising SDKs, remote fonts, update pings or upload code.
 - **Read the full policy:** [TOTPly Privacy Policy](https://nexoratechsolutions.github.io/totply/privacy.html) - also available as [docs/PRIVACY.md](docs/PRIVACY.md) and rendered from [site/privacy.html](site/privacy.html).
 
@@ -94,6 +94,7 @@ More detailed steps and first-run tips are in the [install guide](docs/install.m
 - **Privacy policy:** https://nexoratechsolutions.github.io/totply/privacy.html
 - **Install guide:** [docs/install.md](docs/install.md)
 - **Security model and limitations:** [docs/security.md](docs/security.md)
+- **Compliance review (Chrome MV3, Firefox AMO, TOTP RFCs):** [docs/COMPLIANCE.md](docs/COMPLIANCE.md)
 - **Testing and release validation:** [docs/testing.md](docs/testing.md)
 - **Development, architecture and build notes:** [docs/development.md](docs/development.md)
 - **Changelog:** [CHANGELOG.md](CHANGELOG.md)

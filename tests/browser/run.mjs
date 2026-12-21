@@ -100,6 +100,11 @@ async function closePrompt(page) {
     await waitFor(async () => !await prompt(page).isVisible().catch(() => false), 1500).catch(() => {});
   }
 }
+async function revealPrompt(page, timeout = 8000) {
+  const pill = page.locator('.pill');
+  await waitFor(async () => await pill.isVisible().catch(() => false) || await prompt(page).isVisible().catch(() => false), timeout).catch(() => {});
+  if (await pill.isVisible().catch(() => false)) await pill.click({ timeout: 3000 }).catch(() => {});
+}
 async function pageFor(path) {
   const page = await context.newPage();
   await page.goto(/^https?:\/\//.test(path) ? path : base + path);
@@ -109,7 +114,7 @@ async function pageFor(path) {
 }
 async function enableDetection() {
   // The test build pre-grants the optional host permissions; native prompts cannot be automated headlessly.
-  await command('settings.update', { settings: { detection: true, autofill: 'ask', notifications: true, theme: 'light', autoLockMs: 300000 } });
+  await command('settings.update', { settings: { detection: true, autofill: 'ask', theme: 'light', autoLockMs: 300000 } });
 }
 
 try {
@@ -263,6 +268,7 @@ if (browserType === 'chrome' && context) {
   let setupPage, setupOffer;
   await test('setup page QR and setup key detected; offer names the service and account without saving', async () => {
     setupPage = await pageFor('/setup?issuer=Meridian&account=alex@example.test');
+    await revealPrompt(setupPage);
     await prompt(setupPage).getByRole('heading', { name: 'Add this account to TOTPly?' }).waitFor();
     check((await prompt(setupPage).textContent()).includes('Meridian') && (await prompt(setupPage).textContent()).includes('alex@example.test'), 'Offer missing detected identity');
     check((await command('app.snapshot')).accounts.length === 0, 'Secret saved without approval');
@@ -283,12 +289,14 @@ if (browserType === 'chrome' && context) {
     check(stored && stored.site === `localhost:${new URL(base).port}`, 'Reviewed username/site was not saved');
     await review.close();
     await setupPage.reload(); await sleep(900);
+    await revealPrompt(setupPage);
     await prompt(setupPage).getByRole('heading', { name: 'This account is already saved.' }).waitFor();
     check((await command('app.snapshot')).accounts.length === before + 1, 'Duplicate created for saved account');
     await closePrompt(setupPage); await setupPage.close();
   });
   await test('verification prompt asks for approval; wrong account cannot be filled and nothing submits', async () => {
     const page = await pageFor('/login-single');
+    await revealPrompt(page);
     await prompt(page).getByRole('heading', { name: 'Use your saved authenticator?' }).waitFor();
     check(await fillCode(page) === '', 'Code must not be filled without explicit permission');
     if (photo) { await page.setViewportSize({ width: 1040, height: 760 }); await page.screenshot({ path: join(root, 'docs/screenshots/verification-approval.png') }); }
@@ -304,6 +312,7 @@ if (browserType === 'chrome' && context) {
     await command('account.save', { account: { issuer: 'Meridian Work', accountName: 'work@example.test', secret: TEST_SECRETS.sha256, algorithm: 'SHA256', digits: 6, period: 30, site: `localhost:${new URL(base).port}`, notes: '', icon: '' } });
     await command('settings.update', { settings: { autofill: 'trusted' } });
     const page = await pageFor('/login-single'); // localhost:port is not in trusted list, so must still ask.
+    await revealPrompt(page);
     await prompt(page).getByRole('heading', { name: 'Which account is this for?' }).waitFor();
     const options = prompt(page).locator('select option').allTextContents();
     check((await options).some((text) => text.includes('alex.edited@example.test')) && (await options).some((text) => text.includes('work@example.test')), 'Account selector does not show usernames');
@@ -321,16 +330,19 @@ if (browserType === 'chrome' && context) {
   await test('trusted-site automatic fill requires enabled detection, trusted root and exactly one linked account', async () => {
     const siteKey = `localhost:${new URL(base).port}`;
     const page0 = await pageFor('/login-single');
+    await revealPrompt(page0);
     await prompt(page0).getByRole('heading', { name: 'Which account is this for?' }).waitFor();
     check(await fillCode(page0) === '', 'Two matching accounts must not auto-fill'); await closePrompt(page0); await page0.close();
     const extra = (await command('app.snapshot')).accounts.find((account) => account.issuer === 'Meridian Work');
     await command('trusted.add', { site: siteKey });
     const page1 = await pageFor('/login-single');
+    await revealPrompt(page1);
     await prompt(page1).getByRole('heading', { name: 'Which account is this for?' }).waitFor();
     check(await fillCode(page1) === '', 'Auto-filled with two matching accounts'); await closePrompt(page1); await page1.close();
     await command('account.delete', { id: extra.id });
     await command('settings.update', { settings: { autofill: 'ask' } });
     const page2 = await pageFor('/login-single');
+    await revealPrompt(page2);
     await prompt(page2).getByRole('heading', { name: 'Use your saved authenticator?' }).waitFor();
     check(await fillCode(page2) === '', 'Ask mode auto-filled'); await closePrompt(page2); await page2.close();
     await command('settings.update', { settings: { autofill: 'trusted' } });
@@ -343,6 +355,7 @@ if (browserType === 'chrome' && context) {
     await command('account.save', { account: { issuer: 'Meridian Work', accountName: 'work@example.test', secret: TEST_SECRETS.sha256, algorithm: 'SHA256', digits: 6, period: 30, site: `localhost:${new URL(base).port}`, notes: '', icon: '' } });
     await command('settings.update', { settings: { autofill: 'ask' } });
     const page = await pageFor('/login-single');
+    await revealPrompt(page);
     await prompt(page).getByRole('heading', { name: 'Which account is this for?' }).waitFor();
     const choice = await prompt(page).locator('select option').evaluateAll((nodes) => nodes.map(({ value, textContent }) => ({ value, textContent })).find((item) => item.textContent.includes('Meridian Work')));
     await prompt(page).locator('select').selectOption(choice.value);
@@ -355,6 +368,7 @@ if (browserType === 'chrome' && context) {
   });
   await test('six separate boxes: split fill, no submit, no overwrite of human input', async () => {
     const page = await pageFor('/login-split');
+    await revealPrompt(page);
     await prompt(page).getByRole('heading', { name: 'Use your saved authenticator?' }).waitFor();
     await pbutton(page, 'Fill code').click();
     await waitFor(async () => /^\d{6}$/.test(await splitCode(page)));
@@ -370,7 +384,7 @@ if (browserType === 'chrome' && context) {
     for (const variant of ['login-password', 'login-pin', 'login-wrong', 'login-decoy']) {
       const page = await pageFor('/' + variant);
       await sleep(650);
-      check(!await prompt(page).isVisible().catch(() => false), `Prompt incorrectly shown for ${variant}`);
+      check(!await prompt(page).isVisible().catch(() => false) && !await page.locator('.pill').isVisible().catch(() => false), `Prompt incorrectly shown for ${variant}`);
       const field = variant === 'login-decoy' ? '#mailcode' : '#otp';
       check(await page.locator(field).inputValue() === '' || variant === 'login-wrong', `Unsafe field filled: ${variant}`);
       await page.close();
@@ -382,6 +396,7 @@ if (browserType === 'chrome' && context) {
     const period5 = { ...currentAccount, period: 5 };
     await command('account.save', { accountId: currentAccount.id, account: period5 });
     const page = await pageFor('/login-raw');
+    await revealPrompt(page);
     await prompt(page).getByRole('heading', { name: 'Use your saved authenticator?' }).waitFor();
     await pbutton(page, 'Fill code').click();
     await waitFor(async () => /^\d{6}$/.test(await fillCode(page)));
@@ -408,6 +423,7 @@ if (browserType === 'chrome' && context) {
     const page = await pageFor('/setup?issuer=Manual+Meridian&account=manual%40example.test&image=missing');
     await sleep(500);
     if (!await prompt(page).isVisible().catch(() => false)) await page.locator('#reveal').click();
+    await revealPrompt(page);
     await prompt(page).getByRole('heading', { name: 'Add this account to TOTPly?' }).waitFor();
     check((await prompt(page).textContent()).includes('Manual Meridian') || (await prompt(page).textContent()).includes('manual@example.test') || (await prompt(page).textContent()).includes('Meridian'), 'Manual key offer missing identity');
     check((await command('app.snapshot')).accounts.length === before, 'Manual fallback auto-saved');
@@ -422,6 +438,7 @@ if (browserType === 'chrome' && context) {
   });
   await test('lock during unlock flow immediately invalidates the pending fill', async () => {
     const page = await pageFor('/login-single');
+    await revealPrompt(page);
     await prompt(page).getByRole('heading', { name: 'Use your saved authenticator?' }).waitFor();
     await command('vault.lock');
     await prompt(page).getByRole('heading', { name: 'Unlock TOTPly to use your codes.' }).waitFor();
@@ -430,6 +447,7 @@ if (browserType === 'chrome' && context) {
   });
   await test('wrong pin fails in-page; right PIN unlocks without exposing secret; vault remains encrypted on lock', async () => {
     const page = await pageFor('/login-single');
+    await revealPrompt(page);
     await waitFor(async () => await prompt(page).getByRole('heading', { name: 'Unlock TOTPly to use your codes.' }).isVisible().catch(() => false));
     await prompt(page).getByLabel('Vault passcode').fill('000000');
     await prompt(page).getByRole('button', { name: 'Unlock', exact: true }).click();
@@ -453,7 +471,7 @@ if (browserType === 'chrome' && context) {
     second.cipher.data = second.cipher.data.slice(0, 20) + (second.cipher.data[20] === 'A' ? 'B' : 'A') + second.cipher.data.slice(21);
     rejected = false; try { await command('backup.import', { text: JSON.stringify(second), passphrase: 'Backup Specific Independent Passphrase' }); } catch { rejected = true; } check(rejected, 'Tampered backup accepted');
   });
-  await test('icon upload re-encodes locally; invalid types rejected; notification settings persist', async () => {
+  await test('icon upload re-encodes locally; invalid types rejected; appearance theme persists', async () => {
     const popup = await ui();
     await popup.getByRole('button', { name: 'Add authenticator' }).last().click();
     await popup.getByLabel('Service Required').fill('Image Test');
@@ -467,15 +485,13 @@ if (browserType === 'chrome' && context) {
     check(saved?.icon.startsWith('data:image/webp;base64,'), 'Custom image was not locally re-encoded');
     await popup.close();
     const options = await ui('options.html', 1280, 900);
-    await options.getByRole('button', { name: 'Appearance & alerts', exact: true }).click();
-    const sw = options.getByRole('switch'); const was = await sw.isChecked(); await options.locator('.toggle-row').first().click();
-    await waitFor(async () => (await options.getByRole('switch').isChecked()) !== was);
+    await options.getByRole('button', { name: 'Appearance', exact: true }).click();
     await options.getByText('Quiet forest at night', { exact: false }).click();
     await waitFor(async () => (await command('app.snapshot')).settings.theme === 'dark');
     await options.close();
   });
   if (photo) {
-    await command('settings.update', { settings: { theme: 'light', notifications: true, autofill: 'trusted', detection: true } });
+    await command('settings.update', { settings: { theme: 'light', autofill: 'trusted', detection: true } });
   }
 }
 

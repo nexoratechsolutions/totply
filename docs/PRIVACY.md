@@ -14,7 +14,7 @@ TOTPly is a local-first browser extension for Chrome and Firefox from NexoraTech
 
 - **Encrypted vault in IndexedDB:** AES-256-GCM ciphertext with salt, nonce and KDF metadata. The master password or PIN is never stored as plaintext in persistent storage.
 - **Ephemeral session storage:** while unlocked, a derived key and session metadata live in browser-managed session storage so the vault can survive background suspension. This is not written to IndexedDB or local storage and clears on lock/browser restart.
-- **Local settings:** auto-lock duration, detection/autofill preferences, trusted domains, notification preference and theme.
+- **Local settings:** auto-lock duration, detection/autofill preferences, trusted domains and theme.
 
 ## What TOTPly never does
 
@@ -30,7 +30,6 @@ TOTPly is a local-first browser extension for Chrome and Firefox from NexoraTech
 | --- | --- | --- |
 | `storage` | yes | Encrypted vault, settings and ephemeral session state. |
 | `alarms` | yes | Checks inactivity lock deadlines. |
-| `notifications` | yes | Local notices such as locked, unlocked, setup detected or code filled. |
 | `scripting` | yes | Registers and runs the user-enabled content script for detection and autofill. |
 | `https://*/*`, `http://*/*` | **optional** | Requested only when you enable Detection & autofill in Settings. Needed to recognize setup/verification pages. Only HTTPS and loopback HTTP pages are activated. |
 

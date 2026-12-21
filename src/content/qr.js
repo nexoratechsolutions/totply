@@ -1,4 +1,4 @@
-/** Local QR reader: jsQR in our isolated world; BarcodeDetector, when available, in a same-site iframe. */
+/** Local QR reader: jsQR runs inside the isolated content-script world. No frame, network or page script access. */
 import jsQR from 'jsqr';
 
 export function decodeQrPixels(pixels, width, height) {
@@ -11,8 +11,6 @@ export async function localQrFromFile(file) {
   try {
     if (bitmap.width < 21 || bitmap.height < 21 || bitmap.width * bitmap.height > 36_000_000 || Math.min(bitmap.width, bitmap.height) < 21) throw new Error('The image is too small or too large. Use an image up to 6000 pixels on each side.');
     let uri = null;
-    const native = await nativeDecode(bitmap);
-    if (native) uri = validateOtpUri(native);
     // A crop to the central square often distinguishes a QR on a larger screenshot.
     const side = Math.min(bitmap.width, bitmap.height);
     const sourceX = Math.floor((bitmap.width - side) / 2);
@@ -54,43 +52,4 @@ export async function localQrFromFile(file) {
 export function validateOtpUri(raw) {
   if (typeof raw !== 'string' || raw.length > 4096 || !raw.trim().toLowerCase().startsWith('otpauth://totp/')) throw new Error('Only time-based authenticator setup QR codes are supported.');
   return raw.trim();
-}
-
-async function nativeDecode(bitmap) {
-  const ext = globalThis.browser ?? globalThis.chrome;
-  const frame = document.createElement('iframe');
-  frame.id = 'totply-code-qr';
-  frame.setAttribute('aria-label', 'Local QR decoder');
-  frame.tabIndex = -1;
-  // Our extension-origin frame inherits website detection permission but has no page DOM, scripts, or network access.
-  Object.assign(frame.style, { position: 'fixed', opacity: '0', pointerEvents: 'none', width: '1px', height: '1px', border: '0', left: '-9999px' });
-  frame.src = ext.runtime.getURL('frame.html');
-  let listener;
-  let timer = setTimeout(() => cleanup(), 2500);
-  const cleanup = () => { clearTimeout(timer); clearTimeout(readyTimeout); window.removeEventListener('message', listener); frame.remove(); };
-  let readyTimeout;
-  try {
-    await new Promise((resolve, reject) => {
-      listener = (event) => {
-        if (event.source !== frame.contentWindow || event.data?.type !== 'totply.frame.ready') return;
-        clearTimeout(readyTimeout);
-        resolve();
-      };
-      readyTimeout = setTimeout(() => reject(new Error('QR frame timeout')), 1800);
-      window.addEventListener('message', listener);
-      (document.body || document.documentElement).append(frame);
-    });
-    const id = Math.floor(Math.random() * 1_000_000_000) + 1;
-    return await new Promise((resolve) => {
-      clearTimeout(timer);
-      clearTimeout(readyTimeout);
-      readyTimeout = setTimeout(() => resolve(null), 2500);
-      listener = (event) => {
-        if (event.source !== frame.contentWindow || event.data?.type !== 'totply.frame.result' || event.data.id !== id) return;
-        clearTimeout(readyTimeout); resolve(typeof event.data.uri === 'string' ? event.data.uri : null);
-      };
-      window.addEventListener('message', listener);
-      frame.contentWindow.postMessage({ type: 'totply.frame.detect', id, image: bitmap }, ext.runtime.getURL('').slice(0, -1));
-    });
-  } catch { return null; } finally { cleanup(); }
 }

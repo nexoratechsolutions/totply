@@ -2,6 +2,23 @@
 
 All notable changes to TOTPly are documented here. The project follows [Semantic Versioning](https://semver.org/). Production-store signing and full cross-browser test parity are still release gates.
 
+## Unreleased
+
+### Fixed
+
+- Firefox toolbar popups report `sender.frameId` as null; the extension-page sender check now accepts null/0 and rejects web pages, iframes and other extensions. This fixes "TOTPly could not complete that request" during first-time vault creation.
+- Theme defaults to `system` and follows the browser/OS color scheme live.
+- PIN first-run setup no longer requires a hidden confirmation field.
+- Content messages shared with UI message names are routed to the content handler again.
+
+### Changed
+
+- Removed operating-system notifications and the `notifications` permission. Detection now shows a small in-page TOTPly pill; clicking it opens the local prompt. Trusted automatic fill still runs without a prompt.
+- The Add account dialog prefills the Website field from the active tab URL.
+- Errors are written silently to a local `logs.txt`-style record (stack trace, context, browser/extension version) only when an error occurs, truncated oldest-first, with URL query strings stripped. Options offers Download logs.txt only when errors exist.
+- Removed the unused extension iframe QR decoder; jsQR in the isolated content script handles local QR decoding.
+- Added `docs/COMPLIANCE.md` covering Chrome MV3, Firefox AMO, RFC 6238/4226/4648 and security review notes.
+
 ## [0.2.0] - 2026-12-21
 
 ### Fixed
@@ -52,7 +69,7 @@ All notable changes to TOTPly are documented here. The project follows [Semantic
 - User-controlled autofill: ask, automatic for explicitly trusted sites, or off. One-click popup fill, a keyboard fill command, single-field and six-box code entry using native setters plus input/change events. Never invokes form submission or confirmation controls.
 - Expiry-aware refresh only for the exact code TOTPly wrote to the current field; human edits and route changes stop replacement. Capabilities are background-owned, session-only, bound to the current document and site, and expire after five minutes.
 - Password-protected encrypted JSON backups with fresh salts and nonces. Backup preview/confirmation, merge by default, duplicate skipping, tamper/wrong-password rejection and empty-vault restore. No plaintext export.
-- Settings for automatic locking, passcode changes, detection, autofill behavior, trusted sites, notifications, theme and fill timing. Optional host access is relinquished when monitoring is switched off.
+- Settings for automatic locking, passcode changes, detection, autofill behavior, trusted sites, theme and fill timing. Optional host access is relinquished when monitoring is switched off.
 - Local offline fonts and original TOTPly icons, responsive light/dark styling, onboarding, persistent in-popup prompts and accessible labels/focus handling.
 - Bun build, checksum/package scripts, RFC unit tests, SQLite-free real-browser fixture and Firefox extension validation tooling.
 - MIT license, third-party notices, privacy policy and GitHub Pages site.
